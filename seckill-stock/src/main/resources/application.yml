@@ -1,0 +1,10 @@
+server:
+  port: 8040
+
+spring:
+  application:
+    name: seckill-stock
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
