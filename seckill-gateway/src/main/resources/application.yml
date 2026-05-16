@@ -1,11 +1,121 @@
 server:
-  port: 8060
-  #?????
+    port: 8000
 
 spring:
-  application:
-    name: seckill-gateway #?????
-  cloud:
-    nacos:
-      discovery:
-        server-addr: 127.0.0.1:8848 #?? nacos??
+    application:
+        name: seckill-gateway
+    cloud:
+        nacos:
+            discovery:
+                server-addr: 127.0.0.1:8848
+        gateway:
+            globalcors: #全局CORS跨域配置
+                cors-configurations:
+                    '[/**]':
+                        allowedOriginPatterns: "*"
+                        allowedMethods: "GET,POST,PUT,DELETE,OPTIONS"
+                        allowedHeaders: "*"
+                        allowCredentials: true
+                        maxAge: 3600
+            discovery:
+                locator:
+                    enabled: true
+                    lower-case-service-id: true
+            routes:
+                - id: user
+                  uri: lb://seckill-user
+                  predicates:
+                      - Path=/user/**
+                - id: product
+                  uri: lb://seckill-product
+                  predicates:
+                      - Path=/product/**
+                - id: order
+                  uri: lb://seckill-order
+                  predicates:
+                      - Path=/order/**
+                - id: cart
+                  uri: lb://seckill-cart
+                  predicates:
+                      - Path=/cart/**
+                - id: stock
+                  uri: lb://seckill-stock
+                  predicates:
+                      - Path=/stock/**
+                - id: notice
+                  uri: lb://seckill-notice
+                  predicates:
+                      - Path=/notice/**
+                - id: admin-user
+                  uri: lb://seckill-user
+                  predicates:
+                      - Path=/admin/user/**
+                - id: admin-product
+                  uri: lb://seckill-product
+                  predicates:
+                      - Path=/admin/product/**
+                - id: admin-order
+                  uri: lb://seckill-order
+                  predicates:
+                      - Path=/admin/order/**
+                - id: admin-notice
+                  uri: lb://seckill-notice
+                  predicates:
+                      - Path=/admin/notice/**
+                - id: admin
+                  uri: lb://seckill-user
+                  predicates:
+                      - Path=/admin/**
+        # Sentinel：控制台配置网关流控（资源名通常为路由 id，如 community-user）
+        sentinel:
+            # 启动时即连接控制台，便于立刻在控制台看到应用并配置规则
+            eager: true
+            transport:
+                dashboard: localhost:8858
+                port: 8859
+                # 从 Nacos 拉取 gw-flow 规则（与 discovery 同址）；若暂不用 Nacos 持久化可整段注释，仅在控制台配内存规则
+            datasource:
+                gw-flow-nacos:
+                    nacos:
+                        server-addr: localhost:8848
+                        data-id: gateway-flow-seckill-rules
+                        group-id: DEFAULT_GROUP
+                        rule-type: gw-flow #限流
+                degrade-nacos:
+                    nacos:
+                        server-addr: localhost:8848
+                        data-id: order-degrade-rules   # ：order 服务专用
+                        group-id: DEFAULT_GROUP
+                        rule-type: degrade #熔断
+
+    datasource:
+        url: jdbc:mysql://localhost:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&allowMultiQueries=true
+        username: root
+        password: root
+        driver-class-name: com.mysql.cj.jdbc.Driver
+    redis:
+        host: localhost
+        port: 6379
+        database: 3
+logging:
+    file:
+        name: D:/logs/app/app.log
+        path: D:/logs/app
+    level:
+        com.alibaba.csp.sentinel: debug
+
+mybatis-plus:
+    mapper-locations: classpath:mapper/*.xml
+    type-aliases-package: com.seckill.order.entity
+    configuration:
+        map-underscore-to-camel-case: true
+
+# 最小监控：Prometheus 拉取 http://localhost:8000/actuator/prometheus（勿对公网暴露）
+management:
+    endpoints:
+        web:
+            exposure:
+                include: health,prometheus
+    metrics:
+        tags:
+            application: ${spring.application.name}

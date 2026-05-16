@@ -1,10 +1,131 @@
 server:
-  port: 8030
-
+    port: 8060
 spring:
-  application:
-    name: seckill-order
-  cloud:
-    nacos:
-      discovery:
-        server-addr: 127.0.0.1:8848
+    application:
+        name: seckill-order
+    cloud:
+        nacos:
+            discovery:
+                server-addr: 127.0.0.1:8848
+    datasource:
+        url: jdbc:mysql://localhost:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&allowMultiQueries=true
+        username: root
+        password: root
+        driver-class-name: com.mysql.cj.jdbc.Driver
+        # Druid 连接池配置
+        druid:
+            # 初始化连接数
+            initial-size: 60
+            # 最小空闲
+            min-idle: 60
+            # 最大连接数
+            max-active: 200
+            # 获取连接超时时间
+            max-wait: 1000
+
+            #开启监控页面
+            stat-view-servlet:
+                enabled: true #是否开启
+                login-username: admin #用户名
+                login-password: admin # 密码
+                allow: 127.0.0.1 # 允许访问
+            # 慢SQL监控（自动记录慢SQL）
+            filter:
+                stat:
+                    log-slow-sql: true
+                    slow-sql-millis: 150  # 超过0.15秒就是慢SQL
+                    enabled: true #开启stat过滤
+    redis:
+        host: localhost
+        port: 6379
+        database: 3
+        # redis连接池
+        lettuce:
+            pool:
+                max-active: 40
+                max-idle: 20
+                min-idle: 20
+                max-wait: 3000
+rocketmq:
+    name-server: 127.0.0.1:9876
+    producer:
+        group: order-producer-group
+        # 允许自动创建 Topic
+        autoCreateTopicEnable: true
+        send-message-timeout: 30000
+    consumer:
+        autoCreateTopicEnable: true
+        # 最大重试次数（默认 16 次）
+        max-retry-times: 5
+        # 重试次数超过后，消息进入死信队列
+        listener:
+            enable-dead-letter-queue: true
+    client:
+        localIp: 127.0.0.1
+mybatis-plus:
+    mapper-locations: classpath:mapper/*.xml
+    type-aliases-package: com.seckill.order.entity
+    configuration:
+        map-underscore-to-camel-case: true
+
+# 创建订单业务限流（秒杀单 + 购物车结算），与网关 Sentinel 粗限流配合
+seckill:
+    user-qps:
+        rate-limit:
+            qps-limit: 1
+#feign:
+#    httpclient:
+#        enabled: true                  # 必须开启
+#        max-connections: 1000          # 总连接数放大
+#        max-connections-per-route: 300 # 单服务连接数
+#        connection-timeout: 2000
+#    client:
+#        config:
+#            default:
+#                connectTimeout: 3000
+#                readTimeout: 5000
+
+# 高并发秒杀必须关闭重试（否则连接池也救不了）
+#ribbon:
+#    MaxAutoRetries: 0
+#    MaxAutoRetriesNextServer: 0
+#    OkToRetryOnAllOperations: false
+
+dubbo:
+    application:
+        name: ${spring.application.name}
+        serialize-check-status: DISABLE
+        qos-enable: false
+        # 仅注册接口级，禁用应用级注册
+        register-mode: interface
+        # 强制使用接口级服务发现，禁用应用级发现迁移
+        service-discovery:
+            migration: FORCE_INTERFACE
+    protocol:
+        name: dubbo
+        port: -1
+        # 与 Nacos 中对外暴露地址一致；单机可 127.0.0.1，多机请设为其它服务能访问到的本机 IP 或 DUBBO_PROTOCOL_HOST
+        host: ${DUBBO_PROTOCOL_HOST:127.0.0.1}
+    registry:
+        address: nacos://${spring.cloud.nacos.discovery.server-addr:127.0.0.1:8848}
+        group: DEFAULT_GROUP
+        # 仅订阅接口级，禁用应用级订阅
+        register-mode: interface
+    metadata-report:
+        address: nacos://${spring.cloud.nacos.discovery.server-addr:127.0.0.1:8848}
+        group: DEFAULT_GROUP
+    consumer:
+        check: false
+        timeout: 15000
+        retries: 0
+
+# 让 Spring Boot 项目对外暴露 Prometheus 监控接口，让 Prometheus 能拉取指标
+# 最小监控：Prometheus 拉取 http://localhost:8060/actuator/prometheus
+management:
+    endpoints:
+        web:
+            exposure:
+                include: health,prometheus
+    metrics:
+        tags:
+            application: ${spring.application.name}

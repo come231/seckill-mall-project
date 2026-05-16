@@ -1,0 +1,19 @@
+# https://editorconfig.org — 对齐 productDemo 代码规范（4空格缩进）
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{java,xml,yml,yaml,properties}]
+indent_style = space
+indent_size = 4
+
+[*.{js,mjs,cjs,vue,ts,tsx,css,scss,html,json}]
+indent_style = space
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false

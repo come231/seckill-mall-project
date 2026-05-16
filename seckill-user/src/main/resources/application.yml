@@ -1,10 +1,49 @@
 server:
-  port: 8010
-
+    port: 8110
 spring:
-  application:
-    name: seckill-user
-  cloud:
-    nacos:
-      discovery:
-        server-addr: 127.0.0.1:8848
+    application:
+        name: seckill-user
+    cloud:
+        nacos:
+            discovery:
+                server-addr: 127.0.0.1:8848
+    datasource:
+        url: jdbc:mysql://localhost:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&allowMultiQueries=true
+        username: root
+        password: root
+        driver-class-name: com.mysql.cj.jdbc.Driver
+        # Druid 连接池配置
+        druid:
+            # 初始化连接数
+            initial-size: 40
+            # 最小空闲
+            min-idle: 40
+            # 最大连接数
+            max-active: 150
+            # 获取连接超时时间
+            max-wait: 1000
+
+            #开启监控页面
+            stat-view-servlet:
+                enabled: true #是否开启
+                login-username: admin #用户名
+                login-password: admin # 密码
+                allow: 127.0.0.1 # 允许访问
+            # 慢SQL监控（自动记录慢SQL）
+            filter:
+                stat:
+                    log-slow-sql: true
+                    slow-sql-millis: 150  # 超过0.15秒就是慢SQL
+                    enabled: true #开启stat过滤
+    redis:
+        host: localhost
+        port: 6379
+        database: 3
+    cache:
+        type: redis
+
+mybatis-plus:
+    mapper-locations: classpath:mapper/*.xml
+    type-aliases-package: com.seckill.user.entity
+    configuration:
+        map-underscore-to-camel-case: true # 开启驼峰命名

@@ -1,0 +1,232 @@
+version: '3.8'
+
+# 完整部署：中间件 + 所有微服务
+# 适用于 VM 虚拟机本地部署
+
+services:
+  # ==================== 基础设施 ====================
+  mysql:
+    image: mysql:8.0.33
+    container_name: mall-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: seckill_cloud
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./database/seckill_cloud.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    command: --default-authentication-plugin=mysql_native_password
+    networks:
+      - mall-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: mall-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - mall-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  nacos:
+    image: nacos/nacos-server:v2.2.3
+    container_name: mall-nacos
+    environment:
+      MODE: standalone
+      SPRING_DATASOURCE_PLATFORM: mysql
+      MYSQL_SERVICE_HOST: mysql
+      MYSQL_SERVICE_DB_NAME: seckill_cloud
+      MYSQL_SERVICE_PORT: 3306
+      MYSQL_SERVICE_USER: root
+      MYSQL_SERVICE_PASSWORD: root
+      JVM_XMS: 512m
+      JVM_XMX: 512m
+      JVM_XMN: 256m
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - mall-network
+
+  rocketmq-nameserver:
+    image: apache/rocketmq:4.9.4
+    container_name: mall-rocketmq-nameserver
+    command: sh mqnamesrv
+    ports:
+      - "9876:9876"
+    environment:
+      JAVA_OPT_EXT: "-server -Xms512m -Xmx512m"
+    networks:
+      - mall-network
+
+  rocketmq-broker:
+    image: apache/rocketmq:4.9.4
+    container_name: mall-rocketmq-broker
+    command: sh mqbroker -n rocketmq-nameserver:9876
+    ports:
+      - "10909:10909"
+      - "10911:10911"
+    environment:
+      JAVA_OPT_EXT: "-server -Xms1g -Xmx1g"
+      NAMESRV_ADDR: rocketmq-nameserver:9876
+    depends_on:
+      - rocketmq-nameserver
+    networks:
+      - mall-network
+
+  # ==================== 微服务 ====================
+  seckill-gateway:
+    build: ./seckill-gateway
+    container_name: mall-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR=nacos:8848
+      - SPRING_CLOUD_NACOS_CONFIG_SERVER_ADDR=nacos:8848
+      - DUBBO_REGISTRY_ADDRESS=nacos://nacos:8848
+      - JAVA_OPTS=-server -Xms256m -Xmx256m
+    depends_on:
+      - nacos
+    networks:
+      - mall-network
+
+  seckill-user:
+    build: ./seckill-user
+    container_name: mall-user
+    ports:
+      - "8010:8010"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      - SPRING_REDIS_HOST=redis
+      - SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR=nacos:8848
+      - DUBBO_REGISTRY_ADDRESS=nacos://nacos:8848
+      - JAVA_OPTS=-server -Xms256m -Xmx256m
+    depends_on:
+      - mysql
+      - redis
+      - nacos
+    networks:
+      - mall-network
+
+  seckill-product:
+    build: ./seckill-product
+    container_name: mall-product
+    ports:
+      - "8030:8030"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      - SPRING_REDIS_HOST=redis
+      - SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR=nacos:8848
+      - DUBBO_REGISTRY_ADDRESS=nacos://nacos:8848
+      - DUBBO_PROTOCOL_HOST=seckill-product
+      - JAVA_OPTS=-server -Xms512m -Xmx512m
+    depends_on:
+      - mysql
+      - redis
+      - nacos
+    networks:
+      - mall-network
+
+  seckill-order:
+    build: ./seckill-order
+    container_name: mall-order
+    ports:
+      - "8060:8060"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      - SPRING_REDIS_HOST=redis
+      - SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR=nacos:8848
+      - DUBBO_REGISTRY_ADDRESS=nacos://nacos:8848
+      - ROCKETMQ_NAME_SERVER=rocketmq-nameserver:9876
+      - JAVA_OPTS=-server -Xms512m -Xmx512m
+    depends_on:
+      - mysql
+      - redis
+      - nacos
+      - rocketmq-nameserver
+    networks:
+      - mall-network
+
+  seckill-stock:
+    build: ./seckill-stock
+    container_name: mall-stock
+    ports:
+      - "8040:8040"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      - SPRING_REDIS_HOST=redis
+      - SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR=nacos:8848
+      - DUBBO_REGISTRY_ADDRESS=nacos://nacos:8848
+      - ROCKETMQ_NAME_SERVER=rocketmq-nameserver:9876
+      - DUBBO_PROTOCOL_HOST=seckill-stock
+      - JAVA_OPTS=-server -Xms512m -Xmx512m
+    depends_on:
+      - mysql
+      - redis
+      - nacos
+      - rocketmq-nameserver
+    networks:
+      - mall-network
+
+  seckill-cart:
+    build: ./seckill-cart
+    container_name: mall-cart
+    ports:
+      - "8070:8070"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      - SPRING_REDIS_HOST=redis
+      - SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR=nacos:8848
+      - DUBBO_REGISTRY_ADDRESS=nacos://nacos:8848
+      - JAVA_OPTS=-server -Xms256m -Xmx256m
+    depends_on:
+      - mysql
+      - redis
+      - nacos
+    networks:
+      - mall-network
+
+  seckill-notice:
+    build: ./seckill-notice
+    container_name: mall-notice
+    ports:
+      - "8050:8050"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      - SPRING_REDIS_HOST=redis
+      - SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR=nacos:8848
+      - DUBBO_REGISTRY_ADDRESS=nacos://nacos:8848
+      - ROCKETMQ_NAME_SERVER=rocketmq-nameserver:9876
+      - DUBBO_PROTOCOL_HOST=seckill-notice
+      - JAVA_OPTS=-server -Xms256m -Xmx256m
+    depends_on:
+      - mysql
+      - redis
+      - nacos
+      - rocketmq-nameserver
+    networks:
+      - mall-network
+
+volumes:
+  mysql-data:
+  redis-data:
+
+networks:
+  mall-network:
+    driver: bridge

@@ -1,0 +1,96 @@
+server:
+  # 与 seckill-order(8060) 错开，避免同时启动端口冲突
+  port: 8070
+
+spring:
+  application:
+    name: seckill-cart
+
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+      # Druid 连接池配置
+    druid:
+        # 初始化连接数
+        initial-size: 40
+        # 最小空闲
+        min-idle: 40
+        # 最大连接数
+        max-active: 150
+        # 获取连接超时时间
+        max-wait: 1000
+
+        #开启监控页面
+        stat-view-servlet:
+            enabled: true #是否开启
+            login-username: admin #用户名
+            login-password: admin # 密码
+            allow: 127.0.0.1 # 允许访问
+        # 慢SQL监控（自动记录慢SQL）
+        filter:
+            stat:
+                log-slow-sql: true
+                slow-sql-millis: 150  # 超过0.15秒就是慢SQL
+                enabled: true #开启stat过滤
+  redis:
+    host: localhost
+    port: 6379
+    database: 3
+    lettuce:
+      pool:
+        max-active: 50
+        max-idle: 20
+        min-idle: 10
+
+mybatis-plus:
+  type-aliases-package: com.seckill.cart.entity
+  configuration:
+    map-underscore-to-camel-case: true
+
+dubbo:
+  application:
+    name: ${spring.application.name}
+    serialize-check-status: DISABLE
+    qos-enable: false
+    # 仅注册接口级，禁用应用级注册
+    register-mode: interface
+    # 强制使用接口级服务发现，禁用应用级发现迁移
+    service-discovery:
+      migration: FORCE_INTERFACE
+  protocol:
+    name: dubbo
+    port: -1
+    host: 127.0.0.1
+  registry:
+    address: nacos://${spring.cloud.nacos.discovery.server-addr:127.0.0.1:8848}
+    group: DEFAULT_GROUP
+    register-mode: interface
+  metadata-report:
+    address: nacos://${spring.cloud.nacos.discovery.server-addr:127.0.0.1:8848}
+    group: DEFAULT_GROUP
+  consumer:
+    check: false
+    timeout: 15000
+    retries: 0
+
+# 购物车配置
+cart:
+  redis:
+    key-prefix: "cart:user:"
+    expire-days: 90
+  cookie:
+    name: "cart_token"
+    expire-days: 7
+    # 空则不设置 Domain，127.0.0.1 与本机访问均可带 Cookie
+    domain: ""
+    path: "/"
+    http-only: true
+    secure: false

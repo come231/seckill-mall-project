@@ -1,0 +1,15 @@
+# 最小演示：与本机 Java 进程同机、Prometheus 也用本机进程启动时，用 127.0.0.1。
+# 若 Prometheus 跑在 Docker 里、Java 在宿主机：把 targets 改为 host.docker.internal:8000 等（Windows/Mac Docker Desktop 一般可用）。
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: seckill-gateway
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["127.0.0.1:8000"]
+
+  - job_name: seckill-order
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["127.0.0.1:8060"]

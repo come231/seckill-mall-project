@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration scan="true" scanPeriod="60 seconds" debug="false">
+    <!-- 定义日志根目录，和你 application.yml 里的路径一致 -->
+    <property name="LOG_PATH" value="D:/logs/app"/>
+    <property name="LOG_PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"/>
+
+    <!-- 控制台输出 -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>${LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- 文件输出：按天切割，单文件最大 100MB，保留 30 天 -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/app.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <!-- 日志文件命名规则：按日期+序号切割 -->
+            <FileNamePattern>${LOG_PATH}/app.%d{yyyy-MM-dd}.%i.log</FileNamePattern>
+            <!-- 保留 30 天日志 -->
+            <MaxHistory>7</MaxHistory>
+            <!-- 单文件最大 100MB，超过则切割 -->
+            <timeBasedFileNamingAndTriggeringPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP">
+                <maxFileSize>100MB</maxFileSize>
+            </timeBasedFileNamingAndTriggeringPolicy>
+            <!-- 日志总大小上限 10GB，防止占满磁盘 -->
+            <totalSizeCap>10GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>${LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- 全局日志级别：INFO，只输出 info 及以上级别日志 -->
+    <root level="info">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </root>
+
+    <!-- Sentinel 日志单独配置：保留 debug 级别，方便排查限流问题 -->
+    <logger name="com.alibaba.csp.sentinel" level="debug" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </logger>
+
+    <!-- Spring Cloud Gateway 日志级别：INFO，减少冗余日志 -->
+    <logger name="org.springframework.cloud.gateway" level="info"/>
+
+    <!-- 数据库连接池日志：WARN，避免输出大量连接池状态日志 -->
+    <logger name="com.alibaba.druid" level="warn"/>
+</configuration>

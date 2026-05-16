@@ -1,0 +1,351 @@
+version: '3.8'
+
+# 阿里云 ECS 专用部署配置
+# 特点：
+# 1. 使用环境变量灵活配置
+# 2. 数据持久化到宿主机（方便备份）
+# 3. 健康检查确保服务可用
+# 4. 资源限制防止单容器耗尽资源
+
+services:
+  # ==================== 基础设施 ====================
+  mysql:
+    image: mysql:8.0.33
+    container_name: mall-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-root}
+      MYSQL_DATABASE: seckill_cloud
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - ${DATA_PATH:-./data}/mysql:/var/lib/mysql
+      - ./database/seckill_cloud.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    command: --default-authentication-plugin=mysql_native_password
+    networks:
+      - mall-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_PASSWORD:-root}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 512M
+
+  redis:
+    image: redis:7-alpine
+    container_name: mall-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - ${DATA_PATH:-./data}/redis:/data
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+    command: redis-server /usr/local/etc/redis/redis.conf --appendonly yes
+    networks:
+      - mall-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  nacos:
+    image: nacos/nacos-server:v2.2.3
+    container_name: mall-nacos
+    environment:
+      MODE: standalone
+      SPRING_DATASOURCE_PLATFORM: mysql
+      MYSQL_SERVICE_HOST: mysql
+      MYSQL_SERVICE_DB_NAME: seckill_cloud
+      MYSQL_SERVICE_PORT: 3306
+      MYSQL_SERVICE_USER: root
+      MYSQL_SERVICE_PASSWORD: ${MYSQL_PASSWORD:-root}
+      JVM_XMS: ${NACOS_JVM_XMS:-512m}
+      JVM_XMX: ${NACOS_JVM_XMX:-512m}
+      JVM_XMN: ${NACOS_JVM_XMN:-256m}
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    volumes:
+      - ${DATA_PATH:-./data}/nacos:/home/nacos/data
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - mall-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8848/nacos/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rocketmq-nameserver:
+    image: apache/rocketmq:4.9.4
+    container_name: mall-rocketmq-nameserver
+    command: sh mqnamesrv
+    ports:
+      - "9876:9876"
+    environment:
+      JAVA_OPT_EXT: "-server -Xms512m -Xmx512m"
+    volumes:
+      - ${DATA_PATH:-./data}/rocketmq-nameserver:/root/logs
+    networks:
+      - mall-network
+    restart: unless-stopped
+
+  rocketmq-broker:
+    image: apache/rocketmq:4.9.4
+    container_name: mall-rocketmq-broker
+    command: sh mqbroker -n rocketmq-nameserver:9876 -c /opt/rocketmq-4.9.4/conf/broker.conf
+    ports:
+      - "10909:10909"
+      - "10911:10911"
+    environment:
+      JAVA_OPT_EXT: "-server -Xms1g -Xmx1g"
+      NAMESRV_ADDR: rocketmq-nameserver:9876
+    volumes:
+      - ${DATA_PATH:-./data}/rocketmq-broker:/root/logs
+      - ${DATA_PATH:-./data}/rocketmq-store:/root/store
+    depends_on:
+      - rocketmq-nameserver
+    networks:
+      - mall-network
+    restart: unless-stopped
+
+  # ==================== 微服务 ====================
+  seckill-gateway:
+    build: ./seckill-gateway
+    container_name: mall-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - SERVER_PORT=8000
+      - SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR=nacos:8848
+      - SPRING_CLOUD_NACOS_CONFIG_SERVER_ADDR=nacos:8848
+      - DUBBO_REGISTRY_ADDRESS=nacos://nacos:8848
+      - JAVA_OPTS=-server -Xms${GATEWAY_MEMORY:-256m} -Xmx${GATEWAY_MEMORY:-256m} -XX:+UseG1GC
+    depends_on:
+      nacos:
+        condition: service_started
+    networks:
+      - mall-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: ${GATEWAY_MEMORY_LIMIT:-512M}
+
+  seckill-user:
+    build: ./seckill-user
+    container_name: mall-user
+    ports:
+      - "8010:8010"
+    environment:
+      - SERVER_PORT=8010
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${MYSQL_PASSWORD:-root}
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+      - SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR=nacos:8848
+      - DUBBO_REGISTRY_ADDRESS=nacos://nacos:8848
+      - JAVA_OPTS=-server -Xms${USER_MEMORY:-256m} -Xmx${USER_MEMORY:-256m} -XX:+UseG1GC
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_started
+    networks:
+      - mall-network
+    restart: unless-stopped
+
+  seckill-product:
+    build: ./seckill-product
+    container_name: mall-product
+    ports:
+      - "8030:8030"
+    environment:
+      - SERVER_PORT=8030
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${MYSQL_PASSWORD:-root}
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+      - SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR=nacos:8848
+      - DUBBO_REGISTRY_ADDRESS=nacos://nacos:8848
+      - DUBBO_PROTOCOL_HOST=seckill-product
+      - JAVA_OPTS=-server -Xms${PRODUCT_MEMORY:-512m} -Xmx${PRODUCT_MEMORY:-512m} -XX:+UseG1GC
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_started
+    networks:
+      - mall-network
+    restart: unless-stopped
+
+  seckill-order:
+    build: ./seckill-order
+    container_name: mall-order
+    ports:
+      - "8060:8060"
+    environment:
+      - SERVER_PORT=8060
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${MYSQL_PASSWORD:-root}
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+      - SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR=nacos:8848
+      - DUBBO_REGISTRY_ADDRESS=nacos://nacos:8848
+      - ROCKETMQ_NAME_SERVER=rocketmq-nameserver:9876
+      - JAVA_OPTS=-server -Xms${ORDER_MEMORY:-512m} -Xmx${ORDER_MEMORY:-512m} -XX:+UseG1GC
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_started
+      rocketmq-nameserver:
+        condition: service_started
+    networks:
+      - mall-network
+    restart: unless-stopped
+
+  seckill-stock:
+    build: ./seckill-stock
+    container_name: mall-stock
+    ports:
+      - "8040:8040"
+    environment:
+      - SERVER_PORT=8040
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${MYSQL_PASSWORD:-root}
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+      - SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR=nacos:8848
+      - DUBBO_REGISTRY_ADDRESS=nacos://nacos:8848
+      - ROCKETMQ_NAME_SERVER=rocketmq-nameserver:9876
+      - DUBBO_PROTOCOL_HOST=seckill-stock
+      - JAVA_OPTS=-server -Xms${STOCK_MEMORY:-512m} -Xmx${STOCK_MEMORY:-512m} -XX:+UseG1GC
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_started
+      rocketmq-nameserver:
+        condition: service_started
+    networks:
+      - mall-network
+    restart: unless-stopped
+
+  seckill-cart:
+    build: ./seckill-cart
+    container_name: mall-cart
+    ports:
+      - "8070:8070"
+    environment:
+      - SERVER_PORT=8070
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${MYSQL_PASSWORD:-root}
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+      - SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR=nacos:8848
+      - DUBBO_REGISTRY_ADDRESS=nacos://nacos:8848
+      - JAVA_OPTS=-server -Xms${CART_MEMORY:-256m} -Xmx${CART_MEMORY:-256m} -XX:+UseG1GC
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_started
+    networks:
+      - mall-network
+    restart: unless-stopped
+
+  seckill-notice:
+    build: ./seckill-notice
+    container_name: mall-notice
+    ports:
+      - "8050:8050"
+    environment:
+      - SERVER_PORT=8050
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=${MYSQL_PASSWORD:-root}
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+      - SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR=nacos:8848
+      - DUBBO_REGISTRY_ADDRESS=nacos://nacos:8848
+      - ROCKETMQ_NAME_SERVER=rocketmq-nameserver:9876
+      - DUBBO_PROTOCOL_HOST=seckill-notice
+      - JAVA_OPTS=-server -Xms${NOTICE_MEMORY:-256m} -Xmx${NOTICE_MEMORY:-256m} -XX:+UseG1GC
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_started
+      rocketmq-nameserver:
+        condition: service_started
+    networks:
+      - mall-network
+    restart: unless-stopped
+
+  # 可选：Nginx 反向代理
+  nginx:
+    image: nginx:alpine
+    container_name: mall-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - ./nginx/html:/usr/share/nginx/html:ro
+    depends_on:
+      - seckill-gateway
+    networks:
+      - mall-network
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+    driver: local
+  redis-data:
+    driver: local
+  nacos-data:
+    driver: local
+  rocketmq-nameserver-data:
+    driver: local
+  rocketmq-broker-data:
+    driver: local
+
+networks:
+  mall-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
