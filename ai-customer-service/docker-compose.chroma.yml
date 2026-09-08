@@ -1,0 +1,27 @@
+# 智能客服 RAG 专用 Chroma 向量库
+#
+# 为什么单独起一个而不复用 8001 的 chromadb:0.5.3?
+#   Spring AI 1.1.8 的 Chroma 客户端只走 /api/v2(tenant/database/collection 路径),
+#   而 0.5.3 只支持 /api/v1 → 协议不兼容。
+#   v2 语义实测: 0.6.3 对"缺失 collection 的 GET"返回 400 且建 collection 要求
+#   metadata 非空,与 Spring AI 不匹配;1.0.0(v1 已废弃,纯 v2)对缺失返回 404 →
+#   Spring AI 自动建 tenant/database/collection。故固定用 1.0.0。
+#
+# 启动:  docker compose -f docker-compose.chroma.yml up -d
+# 服务:  127.0.0.1:8002, 卷 ai-chroma-data 持久化
+# 对应 application.yml:
+#   spring.ai.vectorstore.chroma.client.host=http://localhost
+#   spring.ai.vectorstore.chroma.client.port=8002
+#   spring.ai.vectorstore.chroma.initialize-schema=true(首次启动自动建 collection)
+services:
+  chroma:
+    image: chromadb/chroma:1.0.0
+    container_name: mall-ai-chroma
+    ports:
+      - "8002:8000"
+    volumes:
+      - ai-chroma-data:/chroma/chroma
+    restart: unless-stopped
+
+volumes:
+  ai-chroma-data:

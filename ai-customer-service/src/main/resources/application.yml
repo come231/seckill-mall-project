@@ -1,0 +1,55 @@
+server:
+  port: 8900
+
+spring:
+  application:
+    name: ai-customer-service
+  # 复用现有 MySQL seckill_cloud(会话/知识源/业务查询),账号 root/root
+  datasource:
+    url: jdbc:mysql://localhost:3306/seckill_cloud?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  # ---- D2 关键: EmbeddingModel 必须用本地 ONNX,不能用 OpenAI(DeepSeek 无 /embeddings) ----
+  # 排除 OpenAI Embedding 与 transformers 两个自动装配;由 EmbeddingModelConfig 手动
+  # 提供 bge-small-zh(优先)/all-MiniLM(回退) 的 EmbeddingModel 单例。
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration
+      - org.springframework.ai.autoconfigure.transformers.TransformersEmbeddingModelAutoConfiguration
+  ai:
+    openai:
+      # DeepSeek 走 OpenAI 兼容协议(仅用于 chat;embedding 不用它)
+      base-url: https://api.deepseek.com
+      api-key: sk-38a7ecc3e046445e87006fb936e036f9
+      chat:
+        options:
+          model: deepseek-chat
+          temperature: 0.3
+    # ---- D2: Chroma 向量库(专用实例 1.0.0 @ 8002,支持 v2 API)----
+    # 注: 本地 8001 的 chromadb:0.5.3 只支持 /api/v1,与 Spring AI 1.1.8 客户端
+    #     (仅 v2)不兼容;1.0.0 对缺失 collection 的 GET 返回 404 → Spring AI 自动建
+    #     tenant/database/collection。见 docker-compose.chroma.yml(mall-ai-chroma)。
+    vectorstore:
+      chroma:
+        client:
+          host: http://localhost
+          port: 8002
+        collection-name: ai_knowledge
+        initialize-schema: true
+
+# 管理端共享密钥(知识库管理/同步接口鉴权,v1 简化方案)
+robot:
+  admin-key: mall-robot-admin-2026
+  rag:
+    # 检索召回参数(测试时按需微调)
+    top-k: 3
+    min-score: 0.6
+    # 本地 ONNX embedding: 优先 bge-small-zh(classpath),失败自动回退内置 all-MiniLM-L6-v2
+    bge-enabled: true
+    bge-model: classpath:models/bge-small-zh-v1.5/model.onnx
+    bge-tokenizer: classpath:models/bge-small-zh-v1.5/tokenizer.json
+
+logging:
+  level:
+    org.springframework.ai: INFO

@@ -20,6 +20,7 @@
         <module>seckill-user</module>
         <module>seckill-cart</module>
         <module>seckill-rpc-api</module>
+        <module>ai-customer-service</module>
     </modules>
 
     <!-- 统一版本管理 -->
@@ -210,6 +211,28 @@
             <groupId>org.springframework</groupId>
             <artifactId>spring-websocket</artifactId>
             <version>5.3.22</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-client-chat</artifactId>
+            <version>1.1.8</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-vector-store</artifactId>
+            <version>1.1.8</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-transformers</artifactId>
+            <version>1.1.8</version>
+            <scope>compile</scope>
         </dependency>
     </dependencies>
 
