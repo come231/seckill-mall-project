@@ -21,6 +21,8 @@ public class RobotProperties {
 
     private Rag rag = new Rag();
 
+    private Memory memory = new Memory();
+
     @Data
     public static class Rag {
         /** 检索召回条数 */
@@ -33,5 +35,11 @@ public class RobotProperties {
         private String bgeModel = "classpath:models/bge-small-zh-v1.5/model.onnx";
         /** bge tokenizer classpath 资源 */
         private String bgeTokenizer = "classpath:models/bge-small-zh-v1.5/tokenizer.json";
+    }
+
+    @Data
+    public static class Memory {
+        /** 单会话注入给模型的最近消息条数(窗口,控 token) */
+        private int window = 8;
     }
 }

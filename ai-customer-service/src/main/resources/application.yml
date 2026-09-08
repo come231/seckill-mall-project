@@ -21,7 +21,8 @@ spring:
     openai:
       # DeepSeek 走 OpenAI 兼容协议(仅用于 chat;embedding 不用它)
       base-url: https://api.deepseek.com
-      api-key: sk-38a7ecc3e046445e87006fb936e036f9
+      # key 外置为环境变量,避免明文入仓。启动前: export DEEPSEEK_API_KEY=sk-xxxx
+      api-key: ${DEEPSEEK_API_KEY}
       chat:
         options:
           model: deepseek-chat
@@ -49,6 +50,9 @@ robot:
     bge-enabled: true
     bge-model: classpath:models/bge-small-zh-v1.5/model.onnx
     bge-tokenizer: classpath:models/bge-small-zh-v1.5/tokenizer.json
+  memory:
+    # 单会话注入给模型的最近消息条数(窗口,控 token),并落库 ai_message 可复盘
+    window: 8
 
 logging:
   level:
