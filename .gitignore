@@ -36,3 +36,6 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### 本地密钥/运行产物(不入库) ###
+ai-customer-service/local-keys.properties

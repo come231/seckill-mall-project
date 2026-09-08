@@ -4,6 +4,10 @@ server:
 spring:
   application:
     name: ai-customer-service
+  # 读取项目根目录下的本地密钥文件(local-keys.properties,已被 .gitignore 排除,不入库),
+  # 其中以 deepseek.api-key=sk-xxx 存放 DeepSeek key;文件缺失时启动会因占位符解析失败而报错。
+  config:
+    import: optional:file:./local-keys.properties
   # 复用现有 MySQL seckill_cloud(会话/知识源/业务查询),账号 root/root
   datasource:
     url: jdbc:mysql://localhost:3306/seckill_cloud?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
@@ -21,8 +25,8 @@ spring:
     openai:
       # DeepSeek 走 OpenAI 兼容协议(仅用于 chat;embedding 不用它)
       base-url: https://api.deepseek.com
-      # key 外置为环境变量,避免明文入仓。启动前: export DEEPSEEK_API_KEY=sk-xxxx
-      api-key: ${DEEPSEEK_API_KEY}
+      # key 存于本地 local-keys.properties(不入库),此处占位符由 spring.config.import 载入的文件解析
+      api-key: ${deepseek.api-key}
       chat:
         options:
           model: deepseek-chat
