@@ -17,10 +17,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import reactor.core.Disposable;
+
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * 客服对话接口。
@@ -113,7 +117,6 @@ public class RobotChatController {
     @PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(@RequestBody(required = false) ChatReq req) {
         SseEmitter emitter = new SseEmitter(120_000L);
-        emitter.onTimeout(emitter::complete);
 
         String message = (req == null || req.message() == null) ? null : req.message().trim();
         if (message == null || message.isBlank()) {
@@ -137,55 +140,113 @@ public class RobotChatController {
         String system = buildSystem(sessionId, message);
         StringBuilder full = new StringBuilder();
 
-        chatClient.prompt()
+        // 流结束(完成/出错/客户端断开/超时)只 complete 一次;已 complete 后再 send/complete 会抛
+        // IllegalStateException 并被 Reactor 记成 onErrorDropped(现 run.log 里大量刷屏的来源)。
+        AtomicBoolean finished = new AtomicBoolean(false);
+        AtomicReference<Disposable> taskRef = new AtomicReference<>();
+
+        Runnable finishOnce = () -> {
+            if (finished.compareAndSet(false, true)) {
+                try {
+                    emitter.complete();
+                } catch (Exception ignore) {
+                    // 客户端已断开等场景,忽略
+                }
+            }
+        };
+
+        Disposable task = chatClient.prompt()
                 .system(system)
                 .user(message)
                 .toolContext(Map.of("sessionId", sessionId))
                 .stream()
                 .content()
-                .doOnNext(token -> {
-                    if (token != null && !token.isBlank()) {
-                        full.append(token);
-                        try {
-                            emitter.send(SseEmitter.event().name("token").data(Map.of("content", token)));
-                        } catch (IOException ex) {
-                            throw new IllegalStateException("client disconnected", ex);
-                        }
-                    }
-                })
-                .doOnError(err -> {
-                    log.error("[stream] 对话失败 sessionId={} : {}", sessionId, err.toString(), err);
-                    sendDone(emitter, "抱歉,我刚刚开小差了,请稍后再试一次。");
-                })
-                .doOnComplete(() -> {
-                    String text = full.toString();
-                    if (text.isBlank()) {
-                        text = "抱歉,我刚刚开小差了,请稍后再试一次。";
-                    }
-                    try {
-                        sessionService.saveMessage(sessionId, "assistant", text);
-                    } catch (Exception e) {
-                        log.error("[stream] 落库失败 sessionId={} : {}", sessionId, e.toString(), e);
-                    }
-                    try {
-                        emitter.send(SseEmitter.event().name("done").data(Map.of("full", text)));
-                    } catch (IOException ignored) {
-                        // 客户端已断开,忽略
-                    }
-                    emitter.complete();
-                })
-                .subscribe();
+                .subscribe(
+                        // token
+                        token -> {
+                            if (token == null || token.isBlank() || finished.get()) {
+                                return;
+                            }
+                            full.append(token);
+                            if (!safeSend(emitter, SseEmitter.event().name("token")
+                                    .data(Map.of("content", token)))) {
+                                // 客户端断开:取消上游流式请求(停止模型继续生成)并静默收尾
+                                log.debug("[stream] 客户端断开,提前结束本次流式 sessionId={}", sessionId);
+                                Disposable t = taskRef.get();
+                                if (t != null) {
+                                    t.dispose();
+                                }
+                                finishOnce.run();
+                            }
+                        },
+                        // error
+                        err -> {
+                            if (finished.get()) {
+                                return;
+                            }
+                            log.error("[stream] 对话失败 sessionId={} : {}", sessionId, err.toString(), err);
+                            safeSend(emitter, SseEmitter.event().name("done")
+                                    .data(Map.of("full", "抱歉,我刚刚开小差了,请稍后再试一次。")));
+                            finishOnce.run();
+                        },
+                        // complete
+                        () -> {
+                            if (finished.get()) {
+                                return;
+                            }
+                            String text = full.toString();
+                            if (text.isBlank()) {
+                                text = "抱歉,我刚刚开小差了,请稍后再试一次。";
+                            }
+                            try {
+                                sessionService.saveMessage(sessionId, "assistant", text);
+                            } catch (Exception e) {
+                                log.error("[stream] 落库失败 sessionId={} : {}", sessionId, e.toString(), e);
+                            }
+                            safeSend(emitter, SseEmitter.event().name("done").data(Map.of("full", text)));
+                            finishOnce.run();
+                        });
+        taskRef.set(task);
+
+        // 客户端断开 / 超时 / 正常 complete:一律取消上游订阅,避免资源与 token 浪费
+        emitter.onTimeout(() -> {
+            Disposable t = taskRef.get();
+            if (t != null) {
+                t.dispose();
+            }
+            finishOnce.run();
+        });
+        emitter.onCompletion(() -> {
+            Disposable t = taskRef.get();
+            if (t != null) {
+                t.dispose();
+            }
+        });
         return emitter;
     }
 
     /** 发送 done 事件并收尾(错误/空输入兜底)。 */
     private void sendDone(SseEmitter emitter, String text) {
+        safeSend(emitter, SseEmitter.event().name("done").data(Map.of("full", text)));
         try {
-            emitter.send(SseEmitter.event().name("done").data(Map.of("full", text)));
-        } catch (IOException ignored) {
-            // 客户端断开,忽略
+            emitter.complete();
+        } catch (Exception ignore) {
+            // 已 complete/客户端断开,忽略
         }
-        emitter.complete();
+    }
+
+    /**
+     * 安全发送一个 SSE 事件。客户端断开(ClientAbort/AsyncRequestNotUsable)或 emitter 已 complete 时
+     * 返回 false,而不是抛异常——避免异常从 Reactor 回调里再抛出,产生 onErrorDropped 刷屏。
+     */
+    private boolean safeSend(SseEmitter emitter, SseEmitter.SseEventBuilder event) {
+        try {
+            emitter.send(event);
+            return true;
+        } catch (IOException | IllegalStateException ex) {
+            // 客户端已断开,或 emitter 已被 complete,一律按"本次流已结束"处理
+            return false;
+        }
     }
 
     /** 组系统提示(身份/能力 + 最近对话窗口 + 命中资料)。stream 与阻塞 answer 共用。 */
