@@ -39,3 +39,7 @@ build/
 
 ### 本地密钥/运行产物(不入库) ###
 ai-customer-service/local-keys.properties
+
+### JVM 崩溃日志(本地内存不足时产生,不入库) ###
+hs_err_pid*.log
+replay_pid*.log
