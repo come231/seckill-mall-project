@@ -8,13 +8,16 @@ import com.example.robot.service.SessionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
@@ -102,8 +105,91 @@ public class RobotChatController {
         }
     }
 
-    /** 实际组 prompt 并调模型(带记忆/资料/工具)。 */
-    private String answer(String sessionId, String message) {
+    /**
+     * SSE 流式对话(D4)。事件:hello(带 sessionId)→ token×N → done;异常时发 error。
+     * 同一 ChatClient 已挂工具(ToolCallAdvisor 在流式下会自动执行工具并继续吐词);
+     * sessionId 经请求级 toolContext 注入,工具(转人工)在响应式线程也能拿到当前会话。
+     */
+    @PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter stream(@RequestBody(required = false) ChatReq req) {
+        SseEmitter emitter = new SseEmitter(120_000L);
+        emitter.onTimeout(emitter::complete);
+
+        String message = (req == null || req.message() == null) ? null : req.message().trim();
+        if (message == null || message.isBlank()) {
+            sendDone(emitter, "抱歉,消息不能为空,请重新输入。");
+            return emitter;
+        }
+        String sessionId = (req.sessionId() == null || req.sessionId().isBlank())
+                ? newSessionId() : req.sessionId().trim();
+
+        try {
+            sessionService.ensureSession(sessionId, "widget");
+            sessionService.saveMessage(sessionId, "user", message);
+            emitter.send(SseEmitter.event().name("hello")
+                    .data(Map.of("sessionId", sessionId, "status", "ok")));
+        } catch (Exception e) {
+            log.error("[stream] 初始化失败 sessionId={} : {}", sessionId, e.toString(), e);
+            sendDone(emitter, "抱歉,我刚刚开小差了,请稍后再试一次。");
+            return emitter;
+        }
+
+        String system = buildSystem(sessionId, message);
+        StringBuilder full = new StringBuilder();
+
+        chatClient.prompt()
+                .system(system)
+                .user(message)
+                .toolContext(Map.of("sessionId", sessionId))
+                .stream()
+                .content()
+                .doOnNext(token -> {
+                    if (token != null && !token.isBlank()) {
+                        full.append(token);
+                        try {
+                            emitter.send(SseEmitter.event().name("token").data(Map.of("content", token)));
+                        } catch (IOException ex) {
+                            throw new IllegalStateException("client disconnected", ex);
+                        }
+                    }
+                })
+                .doOnError(err -> {
+                    log.error("[stream] 对话失败 sessionId={} : {}", sessionId, err.toString(), err);
+                    sendDone(emitter, "抱歉,我刚刚开小差了,请稍后再试一次。");
+                })
+                .doOnComplete(() -> {
+                    String text = full.toString();
+                    if (text.isBlank()) {
+                        text = "抱歉,我刚刚开小差了,请稍后再试一次。";
+                    }
+                    try {
+                        sessionService.saveMessage(sessionId, "assistant", text);
+                    } catch (Exception e) {
+                        log.error("[stream] 落库失败 sessionId={} : {}", sessionId, e.toString(), e);
+                    }
+                    try {
+                        emitter.send(SseEmitter.event().name("done").data(Map.of("full", text)));
+                    } catch (IOException ignored) {
+                        // 客户端已断开,忽略
+                    }
+                    emitter.complete();
+                })
+                .subscribe();
+        return emitter;
+    }
+
+    /** 发送 done 事件并收尾(错误/空输入兜底)。 */
+    private void sendDone(SseEmitter emitter, String text) {
+        try {
+            emitter.send(SseEmitter.event().name("done").data(Map.of("full", text)));
+        } catch (IOException ignored) {
+            // 客户端断开,忽略
+        }
+        emitter.complete();
+    }
+
+    /** 组系统提示(身份/能力 + 最近对话窗口 + 命中资料)。stream 与阻塞 answer 共用。 */
+    private String buildSystem(String sessionId, String message) {
         List<SessionService.Msg> history = sessionService.recent(sessionId, props.getMemory().getWindow());
         List<KbService.RetrievedChunk> hits = kbService.retrieve(message);
 
@@ -129,8 +215,14 @@ public class RobotChatController {
             log.info("[chat] 命中 {} 条资料, topScore={}", hits.size(),
                     hits.get(0).score() == null ? "n/a" : hits.get(0).score());
         }
+        return system.toString();
+    }
+
+    /** 实际组 prompt 并调模型(带记忆/资料/工具)。 */
+    private String answer(String sessionId, String message) {
+        String system = buildSystem(sessionId, message);
         return chatClient.prompt()
-                .system(system.toString())
+                .system(system)
                 .user(message)
                 .call()
                 .content();

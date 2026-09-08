@@ -4,6 +4,7 @@ import com.example.robot.service.SessionContext;
 import com.example.robot.service.SessionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -119,10 +120,22 @@ public class CustomerTools {
 
     /**
      * 用户明确要转人工时标记当前会话。
+     * sessionId 优先取自 {@link ToolContext}(D4 流式接口经 toolContext 注入,跨线程可靠),
+     * 为空则回落 SessionContext 线程本地(阻塞接口路径)。
      */
     @Tool(description = "用户明确表示要转人工客服/找真人/投诉/不想和机器人沟通时调用,用于把当前会话标记为已转人工并记录原因。")
-    public String transferToHuman(@ToolParam(description = "用户转人工的原因,如:投诉物流慢", required = false) String reason) {
-        String sessionId = sessionContext.current();
+    public String transferToHuman(@ToolParam(description = "用户转人工的原因,如:投诉物流慢", required = false) String reason,
+                                  ToolContext toolContext) {
+        String sessionId = null;
+        if (toolContext != null && toolContext.getContext() != null) {
+            Object sid = toolContext.getContext().get("sessionId");
+            if (sid != null) {
+                sessionId = String.valueOf(sid);
+            }
+        }
+        if (sessionId == null || sessionId.isBlank()) {
+            sessionId = sessionContext.current();
+        }
         if (sessionId == null || sessionId.isBlank()) {
             return "暂未识别到会话,无法标记转人工,请让用户重试或提供订单号。";
         }

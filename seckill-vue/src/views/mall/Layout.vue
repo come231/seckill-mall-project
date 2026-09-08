@@ -52,6 +52,8 @@
     <footer class="mall-footer">
       <p>© 2026 秒杀商城 · 高并发秒杀演示</p>
     </footer>
+    <!-- D4: AI 智能客服悬浮球(全商城页面可见) -->
+    <RobotWidget />
   </div>
 </template>
 
@@ -62,6 +64,7 @@ import { useUserStore } from '@/stores/user'
 import { getCartCount } from '@/api/cart'
 import { getUnreadCount, getSystemUnreadCount } from '@/api/notice'
 import { Bell, ShoppingCart } from '@element-plus/icons-vue'
+import RobotWidget from '@/components/RobotWidget.vue'
 
 const router = useRouter()
 const route = useRoute()

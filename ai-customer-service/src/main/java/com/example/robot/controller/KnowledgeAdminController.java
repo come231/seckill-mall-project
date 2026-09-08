@@ -1,8 +1,8 @@
 package com.example.robot.controller;
 
 import com.example.robot.common.Result;
-import com.example.robot.config.RobotProperties;
 import com.example.robot.service.KbService;
+import com.example.robot.service.KeyService;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,8 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 /**
- * 知识库管理接口(D2, 共享密钥鉴权)。
- * 所有接口需带请求头: X-Admin-Key: {robot.admin-key}(见 application.yml)。
+ * 知识库管理接口(D2,共享密钥鉴权;D4 起校验委托 {@link KeyService}:引导密钥或未过期共享钥)。
+ * 所有接口需带请求头: X-Admin-Key(超级管理员引导密钥或有效共享密钥)。
  */
 @RestController
 @RequestMapping("/robot/knowledge")
@@ -25,16 +25,16 @@ public class KnowledgeAdminController {
     private static final String ADMIN_KEY_HEADER = "X-Admin-Key";
 
     private final KbService kbService;
-    private final RobotProperties props;
+    private final KeyService keyService;
 
-    public KnowledgeAdminController(KbService kbService, RobotProperties props) {
+    public KnowledgeAdminController(KbService kbService, KeyService keyService) {
         this.kbService = kbService;
-        this.props = props;
+        this.keyService = keyService;
     }
 
     private Result<Void> checkKey(String key) {
-        if (props.getAdminKey() == null || !props.getAdminKey().equals(key)) {
-            return Result.error(401, "管理密钥错误或无权限");
+        if (!keyService.isAllowed(key)) {
+            return Result.error(401, "管理密钥错误、已过期或未授权(X-Admin-Key)");
         }
         return null;
     }

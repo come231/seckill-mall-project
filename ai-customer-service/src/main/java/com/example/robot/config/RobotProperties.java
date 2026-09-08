@@ -5,9 +5,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 /**
- * 机器人业务配置,读取 application.yml 的 robot.*。
+ * 机器人业务配置,读取 application.yml 的 robot.*(master-key 存于本地 local-keys.properties,不入库)。
  * <ul>
- *   <li>admin-key: 知识库管理接口共享密钥(X-Admin-Key)</li>
+ *   <li>master-key: 超级管理员引导密钥(X-Master-Key),仅用于轮换共享管理密钥;知识接口同时接受它</li>
  *   <li>rag: 检索召回与 embedding 参数</li>
  * </ul>
  */
@@ -16,8 +16,11 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "robot")
 public class RobotProperties {
 
-    /** 管理端共享密钥 */
-    private String adminKey;
+    /** 超级管理员引导密钥(由 local-keys.properties 提供,不入库/不入仓);知识接口亦接受该钥 */
+    private String masterKey;
+
+    /** 共享管理密钥默认有效期(小时);调用方不传时使用;0 表示不过期 */
+    private int keyDefaultExpireHours = 24;
 
     private Rag rag = new Rag();
 

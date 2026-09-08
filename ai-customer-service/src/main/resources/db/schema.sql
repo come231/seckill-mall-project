@@ -40,3 +40,15 @@ CREATE TABLE IF NOT EXISTS ai_knowledge_doc (
     PRIMARY KEY (id),
     KEY idx_source (source_type)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客服知识库文档源';
+
+-- D4: 客服管理共享密钥(可轮换/可过期/可共享)。明文仅轮换时返回一次,库中只存 sha256 哈希。
+CREATE TABLE IF NOT EXISTS ai_admin_key (
+    id          BIGINT      NOT NULL AUTO_INCREMENT COMMENT '主键',
+    key_hash    VARCHAR(64) NOT NULL COMMENT '共享密钥 sha256(hex)',
+    remark      VARCHAR(255) DEFAULT NULL COMMENT '备注(用途/轮换人)',
+    expire_time DATETIME     DEFAULT NULL COMMENT '过期时间, NULL=不过期',
+    status      TINYINT      DEFAULT 1 COMMENT '1=有效 0=已作废(被轮换)',
+    create_time DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (id),
+    KEY idx_status_expire (status, expire_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客服知识库管理密钥(轮换记录)';

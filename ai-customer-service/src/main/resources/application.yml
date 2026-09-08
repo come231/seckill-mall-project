@@ -43,9 +43,12 @@ spring:
         collection-name: ai_knowledge
         initialize-schema: true
 
-# 管理端共享密钥(知识库管理/同步接口鉴权,v1 简化方案)
+# ---- D4: 客服管理鉴权 ----
+# robot.master-key(超级管理员引导密钥)与 deepseek key 一样存于本地 local-keys.properties(不入仓),
+# @ConfigurationProperties 直接从该属性源绑定,此处不再写明文。知识接口接受引导钥或未过期的共享钥。
+# robot.key-default-expire-hours: 共享管理密钥默认有效期小时(0=不过期)
 robot:
-  admin-key: mall-robot-admin-2026
+  key-default-expire-hours: 24
   rag:
     # 检索召回参数(测试时按需微调)
     top-k: 3

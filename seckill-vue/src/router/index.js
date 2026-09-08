@@ -55,6 +55,11 @@ const routes = [
         name: 'AdminGatewayLog',
         component: () => import('@/views/admin/GatewayLog.vue'),
       },
+      {
+        path: 'knowledge',
+        name: 'AdminKnowledge',
+        component: () => import('@/views/admin/Knowledge.vue'),
+      },
     ],
   },
   { path: '/admin/login', name: 'AdminLogin', component: () => import('@/views/admin/Login.vue') },

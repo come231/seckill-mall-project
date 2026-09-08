@@ -47,6 +47,10 @@
             <el-icon><Tickets /></el-icon>
             <span>网关日志</span>
           </el-menu-item>
+          <el-menu-item index="/admin/knowledge">
+            <el-icon><ChatDotRound /></el-icon>
+            <span>AI 客服·知识库</span>
+          </el-menu-item>
         </el-menu>
       </el-aside>
       <el-container>
@@ -99,6 +103,7 @@ import {
   Box,
   Bell,
   Tickets,
+  ChatDotRound,
   ShoppingBag,
   ArrowDown,
   Shop,
@@ -119,6 +124,7 @@ const currentTitle = computed(() => {
     '/admin/stock': '库存管理',
     '/admin/notice': '通知管理',
     '/admin/gateway-log': '网关日志',
+    '/admin/knowledge': 'AI 客服·知识库',
   }
   return titles[route.path] || '后台管理'
 })
