@@ -1,0 +1,12 @@
+# 告诉 Docker，打包镜像的时候，哪些文件不要上传到构建上下文里
+
+target/
+!target/*.jar
+.git
+.gitignore
+.idea/
+.vscode/
+logs/
+*.log
+.env
+*.md
