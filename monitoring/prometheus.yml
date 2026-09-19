@@ -1,7 +1,18 @@
 # 最小演示：与本机 Java 进程同机、Prometheus 也用本机进程启动时，用 127.0.0.1。
 # 若 Prometheus 跑在 Docker 里、Java 在宿主机：把 targets 改为 host.docker.internal:8000 等（Windows/Mac Docker Desktop 一般可用）。
+#
+# ⚠ 这份是「Prometheus 跑本机进程」版。AI 客服那套走的是容器版（ai-customer-service/
+#   docker-compose.monitoring.yml + ai-customer-service/monitoring/prometheus/），
+#   两份的 targets 与 rule_files 路径都不同，不要互相复制粘贴。
 global:
   scrape_interval: 15s
+  # 与抓取同频：告警规则每 15s 评估一次
+  evaluation_interval: 15s
+
+# AI 客服的告警规则。本机进程启动时，相对路径相对于**启动 Prometheus 时的工作目录**解析，
+# 所以请在仓库根目录下启动 Prometheus；否则改成绝对路径。
+rule_files:
+  - "ai-customer-service/monitoring/rules/*.yml"
 
 scrape_configs:
   - job_name: seckill-gateway
@@ -13,3 +24,24 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets: ["127.0.0.1:8060"]
+
+  # 库存服务(端口 8040)。本文件新加的 job,只为采集商品消息热点缓冲器的自定义指标
+  # (hot.buffer.*)——它不依赖 Nacos/RocketMQ 就能暴露,但**服务本身**起不来就没有 target,
+  # 所以本机拉这个 job 时 up{job="seckill-stock"} 大概率是 0。
+  # ⚠ 该服务暴露这些指标的前提是启动时加了
+  #   --add-opens java.base/java.util.concurrent=ALL-UNNAMED,否则桶相关指标恒为 -1。
+  #   详见 seckill-stock/docs/02_热点缓冲器与监控.md
+  - job_name: seckill-stock
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["127.0.0.1:8040"]
+
+  # AI 智能客服(独立 Spring Boot 应用,不注册 Nacos,端口 8900)
+  # 它的 AI 指标(gen_ai.* / db.vector.*)由 Spring AI 的观测自动装配产生,
+  # 看板在 ai-customer-service/monitoring/grafana/dashboards/ 下。
+  # 注意:那份 compose 里的 Prometheus 跑在容器里,target 用的是 host.docker.internal,
+  # 与本文件的 127.0.0.1 不同——两套配置不要互抄。
+  - job_name: ai-customer-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["127.0.0.1:8900"]

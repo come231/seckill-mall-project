@@ -36,6 +36,18 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
+
+        <!-- 最小监控演示：/actuator/prometheus（版本由 spring-boot-dependencies 统一管理） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+
+        <!-- 测试依赖不用加：根 pom.xml 的 spring-boot-starter-test 已经全局提供给所有子模块 -->
     </dependencies>
 
     <build>
@@ -47,6 +59,21 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!--
+                      ⚠️ 这一行不能删。JDK 16 起 java.base 默认不向未命名模块开放 java.util.concurrent，
+                         而 HotKeyBufferMetrics 要反射读 ConcurrentHashMap.table 才能拿到「桶数量」。
+                         所以单元测试 JVM 必须加上面 argLine 里那个 add-opens 参数，否则：
+                           · 桶数量 / 非空桶数 / 红黑树桶数 三个 Gauge 恒为 -1（只有一行 WARN，不报错）
+                           · ChmIntrospectorTest 的容量断言会失败
+                         应用运行时同样要加（IntelliJ Run 配置的 VM options 或 spring-boot:run 的 jvmArguments）。
+                    -->
+                    <argLine>--add-opens java.base/java.util.concurrent=ALL-UNNAMED</argLine>
+                </configuration>
             </plugin>
 
         </plugins>

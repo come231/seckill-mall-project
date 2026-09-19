@@ -94,9 +94,6 @@ public class StockServiceImpl extends ServiceImpl<StockMapper, Stock> implements
     @Override
     @Transactional
     public boolean deductStock(String OrderNo,Long productId, Integer count) {
-
-
-
         Result result=orderRpcService.getOrderByOrderNo(OrderNo);
         try {
                 Map<String,Object> map= (Map<String, Object>) result.getData();
@@ -289,6 +286,7 @@ public class StockServiceImpl extends ServiceImpl<StockMapper, Stock> implements
      */
     @Override
     public boolean deductStockFromRedis(Long productId, Integer count) {
+        //拼接商品库存key
         String stockKey = RedisConstant.SECKILL_STOCK + productId;
         log.debug("Redis 扣减库存 productId={} count={} key={}", productId, count, stockKey);
 
@@ -351,7 +349,7 @@ public class StockServiceImpl extends ServiceImpl<StockMapper, Stock> implements
         String stockKey = RedisConstant.SECKILL_STOCK + productId;
         String nullKey = RedisConstant.SECKILL_STOCK_NULL + productId;
 
-        // 布隆/空值标记：已确认过 DB 无该商品时短 TTL 防缓存穿透
+        // 空值标记：已确认过 DB 无该商品时短 TTL 防缓存穿透
         if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(nullKey))) {
             return Result.error("商品库存不存在");
         }

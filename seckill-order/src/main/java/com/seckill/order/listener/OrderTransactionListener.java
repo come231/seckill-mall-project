@@ -14,7 +14,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import javax.annotation.Resource;
+
+import com.seckill.rpc.api.stock.StockRpcService;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.dubbo.config.annotation.DubboReference;
 import org.apache.rocketmq.spring.annotation.RocketMQTransactionListener;
 import org.apache.rocketmq.spring.core.RocketMQLocalTransactionListener;
 import org.apache.rocketmq.spring.core.RocketMQLocalTransactionState;
@@ -33,6 +36,9 @@ public class OrderTransactionListener implements RocketMQLocalTransactionListene
 
     @Resource
     private OrderService orderService;
+
+    @DubboReference
+    private StockRpcService stockRpcService;
 
     @Resource
     private StringRedisTemplate stringRedisTemplate;
@@ -71,9 +77,14 @@ public class OrderTransactionListener implements RocketMQLocalTransactionListene
             order.setUserId(userId);
             order.setTotalAmount(lineTotal);
             order.setStatus(0);
-            orderService.save(order);
+            //true订单创建成功！
+            boolean flag=orderService.save(order);
             log.info("订单主表写入成功，orderNo={}", orderNo);
-            if (order == null) {
+            if (!flag) {
+                //归还单个商品的Redis库存
+                Map<Long,Integer> products=new HashMap<>();
+                products.put(productId,num);
+                stockRpcService.returnRedisStock(products);
                 throw new IllegalStateException("订单主表未写入 orderNo=" + orderNo);
             }
             String snapKey = RedisConstant.ORDER_LINES_SNAPSHOT + orderNo;

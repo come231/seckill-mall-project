@@ -1,0 +1,158 @@
+[INFO] Scanning for projects...
+[WARNING] 
+[WARNING] Some problems were encountered while building the effective model for com.example:ai-customer-service:jar:1.0-SNAPSHOT
+[WARNING] 'build.plugins.plugin.(groupId:artifactId)' must be unique but found duplicate declaration of plugin org.springframework.boot:spring-boot-maven-plugin @ line 113, column 21
+[WARNING] 
+[WARNING] It is highly recommended to fix these problems because they threaten the stability of your build.
+[WARNING] 
+[WARNING] For this reason, future Maven versions might no longer support building such malformed projects.
+[WARNING] 
+[INFO] 
+[INFO] ------------------< com.example:ai-customer-service >-------------------
+[INFO] Building ai-customer-service 1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] >>> spring-boot:3.5.15:run (default-cli) > test-compile @ ai-customer-service >>>
+[WARNING] The artifact mysql:mysql-connector-java:jar:8.0.33 has been relocated to com.mysql:mysql-connector-j:jar:8.0.33: MySQL Connector/J artifacts moved to reverse-DNS compliant Maven 2+ coordinates.
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ ai-customer-service ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 8 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ ai-customer-service ---
+[WARNING]  Parameter 'compilerVersion' (user property 'maven.compiler.compilerVersion') is deprecated: This parameter is no longer evaluated by the underlying compilers, instead the actual version of the javac binary is automatically retrieved.
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ ai-customer-service ---
+[INFO] skip non existing resourceDirectory C:\Users\lenovo\Desktop\��ҵ\��Ŀ\mall-seckill\ai-customer-service\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ ai-customer-service ---
+[WARNING]  Parameter 'compilerVersion' (user property 'maven.compiler.compilerVersion') is deprecated: This parameter is no longer evaluated by the underlying compilers, instead the actual version of the javac binary is automatically retrieved.
+[INFO] No sources to compile
+[INFO] 
+[INFO] <<< spring-boot:3.5.15:run (default-cli) < test-compile @ ai-customer-service <<<
+[INFO] 
+[INFO] 
+[INFO] --- spring-boot:3.5.15:run (default-cli) @ ai-customer-service ---
+[INFO] Attaching agents: []
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.15)
+
+2026-09-10T21:01:18.771+08:00  INFO 18680 --- [ai-customer-service] [           main] com.example.robot.RobotApplication       : Starting RobotApplication using Java 21.0.2 with PID 18680 (C:\Users\lenovo\Desktop\作业\项目\mall-seckill\ai-customer-service\target\classes started by lenovo in C:\Users\lenovo\Desktop\作业\项目\mall-seckill\ai-customer-service)
+2026-09-10T21:01:18.774+08:00  INFO 18680 --- [ai-customer-service] [           main] com.example.robot.RobotApplication       : No active profile set, falling back to 1 default profile: "default"
+2026-09-10T21:01:19.686+08:00  INFO 18680 --- [ai-customer-service] [           main] o.s.cloud.context.scope.GenericScope     : BeanFactory id=84e29b3f-e65c-34d9-8e53-bce39ec9ec6d
+2026-09-10T21:01:20.089+08:00  INFO 18680 --- [ai-customer-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8900 (http)
+2026-09-10T21:01:20.104+08:00  INFO 18680 --- [ai-customer-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-09-10T21:01:20.105+08:00  INFO 18680 --- [ai-customer-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.55]
+2026-09-10T21:01:20.183+08:00  INFO 18680 --- [ai-customer-service] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-09-10T21:01:20.183+08:00  INFO 18680 --- [ai-customer-service] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 1365 ms
+2026-09-10T21:01:20.421+08:00  INFO 18680 --- [ai-customer-service] [           main] com.example.robot.config.SkillDocs       : [skill] 已加载 3 个 skill 文档:[queryOrderByOrderNo, queryProductByName, transferToHuman]
+2026-09-10T21:01:20.534+08:00  INFO 18680 --- [ai-customer-service] [           main] com.example.robot.config.ToolConfig      : [tool] 工具 queryOrderByOrderNo 描述来自 skills/queryOrderByOrderNo.md
+2026-09-10T21:01:20.534+08:00  INFO 18680 --- [ai-customer-service] [           main] com.example.robot.config.ToolConfig      : [tool] 工具 queryProductByName 描述来自 skills/queryProductByName.md
+2026-09-10T21:01:20.534+08:00  INFO 18680 --- [ai-customer-service] [           main] com.example.robot.config.ToolConfig      : [tool] 工具 transferToHuman 描述来自 skills/transferToHuman.md
+2026-09-10T21:01:20.541+08:00  INFO 18680 --- [ai-customer-service] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-09-10T21:01:20.683+08:00  INFO 18680 --- [ai-customer-service] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@54be6213
+2026-09-10T21:01:20.685+08:00  INFO 18680 --- [ai-customer-service] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-09-10T21:01:20.714+08:00  INFO 18680 --- [ai-customer-service] [           main] c.example.robot.service.SettingService   : [setting] 运行时配置已加载 0 条:[]
+2026-09-10T21:01:20.739+08:00  INFO 18680 --- [ai-customer-service] [           main] o.s.a.transformers.ResourceCacheService  : The class path resource [models/bge-small-zh-v1.5/tokenizer.json] resource with URI schema [file] is excluded from caching
+2026-09-10T21:01:20.889+08:00  INFO 18680 --- [ai-customer-service] [           main] ai.djl.util.Platform                     : Found matching platform from: jar:file:/C:/Program%20Files/Java/mvn-repository/ai/djl/huggingface/tokenizers/0.32.0/tokenizers-0.32.0.jar!/native/lib/tokenizers.properties
+2026-09-10T21:01:20.942+08:00  WARN 18680 --- [ai-customer-service] [           main] a.d.h.tokenizers.HuggingFaceTokenizer    : maxLength is not explicitly specified, use modelMaxLength: 512
+2026-09-10T21:01:21.070+08:00  INFO 18680 --- [ai-customer-service] [           main] o.s.a.transformers.ResourceCacheService  : The class path resource [models/bge-small-zh-v1.5/model.onnx] resource with URI schema [file] is excluded from caching
+2026-09-10T21:01:21.404+08:00  INFO 18680 --- [ai-customer-service] [           main] o.s.a.t.TransformersEmbeddingModel       : Model input names: input_ids, attention_mask, token_type_ids
+2026-09-10T21:01:21.404+08:00  INFO 18680 --- [ai-customer-service] [           main] o.s.a.t.TransformersEmbeddingModel       : Model output names: last_hidden_state
+2026-09-10T21:01:21.448+08:00  WARN 18680 --- [ai-customer-service] [           main] ai.djl.pytorch.jni.LibUtils              : No matching cuda flavor for win-x86_64 found: cu065.
+2026-09-10T21:01:21.969+08:00  INFO 18680 --- [ai-customer-service] [           main] ai.djl.pytorch.engine.PtEngine           : PyTorch graph executor optimizer is enabled, this may impact your inference latency and throughput. See: https://docs.djl.ai/master/docs/development/inference_performance_optimization.html#graph-executor-optimization
+2026-09-10T21:01:22.171+08:00  INFO 18680 --- [ai-customer-service] [           main] ai.djl.pytorch.engine.PtEngine           : Number of inter-op threads is 8
+2026-09-10T21:01:22.171+08:00  INFO 18680 --- [ai-customer-service] [           main] ai.djl.pytorch.engine.PtEngine           : Number of intra-op threads is 8
+2026-09-10T21:01:22.233+08:00  INFO 18680 --- [ai-customer-service] [           main] c.e.robot.config.EmbeddingModelConfig    : [embedding] 启用 bge-small-zh, 向量维度=512
+2026-09-10T21:01:22.725+08:00  INFO 18680 --- [ai-customer-service] [           main] c.example.robot.service.PromptService    : [prompt] base 已加载(613 字),可用工具段 [101 字],技能指南段 [1149 字]
+2026-09-10T21:01:23.183+08:00  INFO 18680 --- [ai-customer-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8900 (http) with context path '/'
+2026-09-10T21:01:23.199+08:00  INFO 18680 --- [ai-customer-service] [           main] com.example.robot.RobotApplication       : Started RobotApplication in 4.926 seconds (process running for 5.455)
+2026-09-10T21:01:23.281+08:00  INFO 18680 --- [ai-customer-service] [onPool-worker-1] com.example.robot.service.KbService      : [kb] 向量索引正常(MySQL 13 篇文档),无需重建
+2026-09-10T21:01:31.771+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-09-10T21:01:31.772+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-09-10T21:01:31.773+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+2026-09-10T21:01:31.854+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-1] c.e.r.controller.RobotChatController     : [chat] 命中 1 条资料, topScore=0.6125063300132751
+2026-09-10T21:01:31.864+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-1] c.e.robot.config.ChatClientProvider      : [llm] ChatClient 已重建:model=deepseek-chat baseUrl=https://api.deepseek.com overridden=false
+2026-09-10T21:03:42.374+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-7] c.e.r.controller.RobotChatController     : [chat] 命中 1 条资料, topScore=0.6125063300132751
+2026-09-10T21:04:25.514+08:00  INFO 18680 --- [ai-customer-service] [io-8900-exec-10] com.example.robot.service.KbService      : [kb] 检索 0 命中 query=帮我转人工 (topK=3 threshold=0.6);若持续如此请先确认向量库非空
+2026-09-10T21:04:26.227+08:00  INFO 18680 --- [ai-customer-service] [oundedElastic-2] com.example.robot.tool.TransferTool      : [tool] 会话标记转人工 sessionId=S1789031123276-5754 reason=用户明确要求转人工
+2026-09-10T21:04:30.476+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] 检索 0 命中 query=华为 Mate 70 多少钱 (topK=3 threshold=0.6);若持续如此请先确认向量库非空
+2026-09-10T21:04:52.470+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] 检索 0 命中 query=帮我查看我的订单 (topK=3 threshold=0.6);若持续如此请先确认向量库非空
+2026-09-10T21:05:02.542+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] 检索 0 命中 query=我想要查看我的所以订单 (topK=3 threshold=0.6);若持续如此请先确认向量库非空
+2026-09-10T21:05:25.332+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] 检索 0 命中 query=你能帮我解决什么问题 (topK=3 threshold=0.6);若持续如此请先确认向量库非空
+2026-09-10T21:06:11.201+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-5] com.example.robot.service.KbService      : [kb] 检索 0 命中 query=介绍你们商城 (topK=3 threshold=0.6);若持续如此请先确认向量库非空
+2026-09-10T21:06:30.998+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-9] com.example.robot.service.KbService      : [kb] 检索 0 命中 query=我的账号是？ (topK=3 threshold=0.6);若持续如此请先确认向量库非空
+2026-09-10T21:06:53.609+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-1] com.example.robot.service.KbService      : [kb] 检索 0 命中 query=联想电脑还有吗 (topK=3 threshold=0.6);若持续如此请先确认向量库非空
+2026-09-10T21:07:22.619+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] 检索 0 命中 query=还剩多少？ (topK=3 threshold=0.6);若持续如此请先确认向量库非空
+2026-09-10T21:07:35.544+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-7] com.example.robot.service.KbService      : [kb] 检索 0 命中 query=它的月销售多少？ (topK=3 threshold=0.6);若持续如此请先确认向量库非空
+2026-09-10T21:10:00.357+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] ingest doc id=32 title=商城简介 source=manual ref=null chunks=42
+2026-09-10T21:10:16.223+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-9] com.example.robot.service.KbService      : [kb] ingest doc id=33 title=测试 source=manual ref=null chunks=1
+2026-09-10T21:10:51.436+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] remove doc id=24
+2026-09-10T21:10:51.461+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] remove doc id=26
+2026-09-10T21:10:51.487+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] remove doc id=28
+2026-09-10T21:10:51.511+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] remove doc id=29
+2026-09-10T21:10:51.534+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] remove doc id=30
+2026-09-10T21:10:51.535+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] removeBySource source=product removed=5
+2026-09-10T21:10:51.565+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] ingest doc id=34 title=【商品】Apple iPhone 16 source=product ref=7 chunks=1
+2026-09-10T21:10:51.596+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] ingest doc id=35 title=【商品】华为 Mate 70 source=product ref=8 chunks=1
+2026-09-10T21:10:51.626+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] ingest doc id=36 title=【商品】小米 15 source=product ref=9 chunks=1
+2026-09-10T21:10:51.657+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] ingest doc id=37 title=【商品】无线蓝牙耳机 source=product ref=10 chunks=1
+2026-09-10T21:10:51.691+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] ingest doc id=38 title=【商品】机械键盘 source=product ref=11 chunks=1
+2026-09-10T21:10:51.725+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] ingest doc id=39 title=【商品】27寸 2K 显示器 source=product ref=12 chunks=1
+2026-09-10T21:10:51.759+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] ingest doc id=40 title=【商品】联想电脑 source=product ref=26 chunks=1
+2026-09-10T21:10:51.760+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] syncProducts 完成, 商品数=7
+2026-09-10T21:10:57.356+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] remove doc id=16
+2026-09-10T21:10:57.380+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] remove doc id=17
+2026-09-10T21:10:57.415+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] remove doc id=18
+2026-09-10T21:10:57.439+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] remove doc id=19
+2026-09-10T21:10:57.462+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] remove doc id=20
+2026-09-10T21:10:57.486+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] remove doc id=21
+2026-09-10T21:10:57.508+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] remove doc id=22
+2026-09-10T21:10:57.531+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] remove doc id=23
+2026-09-10T21:10:57.532+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] removeBySource source=seed removed=8
+2026-09-10T21:10:57.576+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] ingest doc id=41 title=退换货政策 source=seed ref=null chunks=1
+2026-09-10T21:10:57.631+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] ingest doc id=42 title=发货与物流时效 source=seed ref=null chunks=1
+2026-09-10T21:10:57.690+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] ingest doc id=43 title=售后服务与保修 source=seed ref=null chunks=1
+2026-09-10T21:10:57.755+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] ingest doc id=44 title=秒杀活动规则 source=seed ref=null chunks=1
+2026-09-10T21:10:57.820+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] ingest doc id=45 title=支付与订单说明 source=seed ref=null chunks=1
+2026-09-10T21:10:57.871+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] ingest doc id=46 title=价格保护说明 source=seed ref=null chunks=1
+2026-09-10T21:10:57.930+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] ingest doc id=47 title=发票说明 source=seed ref=null chunks=1
+2026-09-10T21:10:57.977+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] ingest doc id=48 title=账号安全与优惠券使用 source=seed ref=null chunks=1
+2026-09-10T21:10:57.977+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-8] com.example.robot.service.KbService      : [kb] seedFaq 完成, 文档数=8
+2026-09-10T21:11:05.541+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] remove doc id=41
+2026-09-10T21:11:05.568+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] remove doc id=42
+2026-09-10T21:11:05.595+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] remove doc id=43
+2026-09-10T21:11:05.623+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] remove doc id=44
+2026-09-10T21:11:05.648+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] remove doc id=45
+2026-09-10T21:11:05.671+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] remove doc id=46
+2026-09-10T21:11:05.697+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] remove doc id=47
+2026-09-10T21:11:05.727+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] remove doc id=48
+2026-09-10T21:11:05.727+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] removeBySource source=seed removed=8
+2026-09-10T21:11:05.793+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] ingest doc id=49 title=退换货政策 source=seed ref=null chunks=1
+2026-09-10T21:11:05.846+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] ingest doc id=50 title=发货与物流时效 source=seed ref=null chunks=1
+2026-09-10T21:11:05.892+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] ingest doc id=51 title=售后服务与保修 source=seed ref=null chunks=1
+2026-09-10T21:11:05.941+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] ingest doc id=52 title=秒杀活动规则 source=seed ref=null chunks=1
+2026-09-10T21:11:05.988+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] ingest doc id=53 title=支付与订单说明 source=seed ref=null chunks=1
+2026-09-10T21:11:06.037+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] ingest doc id=54 title=价格保护说明 source=seed ref=null chunks=1
+2026-09-10T21:11:06.096+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] ingest doc id=55 title=发票说明 source=seed ref=null chunks=1
+2026-09-10T21:11:06.160+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] ingest doc id=56 title=账号安全与优惠券使用 source=seed ref=null chunks=1
+2026-09-10T21:11:06.160+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] com.example.robot.service.KbService      : [kb] seedFaq 完成, 文档数=8
+2026-09-10T21:11:10.840+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] reindexFromDb 完成,重建 17/17 篇
+2026-09-10T21:11:12.782+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] reindexFromDb 完成,重建 17/17 篇
+2026-09-10T21:12:20.295+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] c.example.robot.service.SettingService   : [setting] llm.base-url 已更新
+2026-09-10T21:12:20.297+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] c.example.robot.service.SettingService   : [setting] llm.model 已更新
+2026-09-10T21:12:20.300+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] c.example.robot.service.SettingService   : [setting] llm.temperature 已更新
+2026-09-10T21:12:20.302+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] c.example.robot.service.SettingService   : [setting] rag.top-k 已更新
+2026-09-10T21:12:20.305+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] c.example.robot.service.SettingService   : [setting] rag.min-score 已更新
+2026-09-10T21:12:20.307+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] c.example.robot.service.SettingService   : [setting] rag.show-source 已更新
+2026-09-10T21:12:20.310+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] c.example.robot.service.SettingService   : [setting] memory.window 已更新
+2026-09-10T21:12:20.310+08:00  INFO 18680 --- [ai-customer-service] [nio-8900-exec-3] c.e.r.c.RobotSettingsController          : [setting] 后台更新配置完成,覆盖项=[rag.show-source, llm.base-url, llm.temperature, memory.window, rag.min-score, llm.model, rag.top-k]

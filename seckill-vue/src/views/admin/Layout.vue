@@ -51,6 +51,10 @@
             <el-icon><ChatDotRound /></el-icon>
             <span>AI 客服·知识库</span>
           </el-menu-item>
+          <el-menu-item index="/admin/robot-settings">
+            <el-icon><Setting /></el-icon>
+            <span>AI 客服·参数配置</span>
+          </el-menu-item>
         </el-menu>
       </el-aside>
       <el-container>
@@ -104,6 +108,7 @@ import {
   Bell,
   Tickets,
   ChatDotRound,
+  Setting,
   ShoppingBag,
   ArrowDown,
   Shop,

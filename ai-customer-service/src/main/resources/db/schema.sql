@@ -10,6 +10,13 @@ CREATE TABLE IF NOT EXISTS ai_session (
     user_ref        VARCHAR(64)  DEFAULT NULL COMMENT '用户标识(手机号/用户名,可空)',
     status          VARCHAR(16)  DEFAULT 'active' COMMENT '状态: active=进行中 transferred=已转人工 closed=已关闭',
     transfer_reason VARCHAR(255) DEFAULT NULL COMMENT '转人工原因/摘要',
+    memory_json     VARCHAR(1024) DEFAULT NULL COMMENT '会话业务记忆(JSON: lastOrderNo/lastProductName 等,供漏参复用)',
+    -- 上下文记忆:超出 token 预算被挤出窗口的旧消息,压缩成摘要留在这里。
+    -- summary_upto_id 划定「原文窗口」的起点(<= 该 id 的消息已并入摘要,不再作为原文注入)。
+    -- 老库由 SessionService#migrate 启动时自动补这三列,手工建库时以本文件为准。
+    summary         TEXT         COMMENT '较早对话的滚动摘要(被挤出 token 窗口的旧消息压缩而来)',
+    summary_upto_id BIGINT       NOT NULL DEFAULT 0 COMMENT '摘要已覆盖到的 ai_message.id(<= 该值的消息已并入摘要)',
+    summary_time    DATETIME     DEFAULT NULL COMMENT '摘要最近更新时间',
     create_time     DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     update_time     DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (id),
@@ -24,7 +31,9 @@ CREATE TABLE IF NOT EXISTS ai_message (
     extra       VARCHAR(512) DEFAULT NULL COMMENT '扩展(工具调用摘要等)',
     create_time DATETIME    DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     PRIMARY KEY (id),
-    KEY idx_session_time (session_id, create_time)
+    KEY idx_session_time (session_id, create_time),
+    -- 记忆裁剪固定按「会话内 id 倒序取最近若干条」,这个索引让取最新消息免于文件排序
+    KEY idx_session_msg (session_id, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客服消息(对话留痕)';
 
 CREATE TABLE IF NOT EXISTS ai_knowledge_doc (
@@ -52,3 +61,15 @@ CREATE TABLE IF NOT EXISTS ai_admin_key (
     PRIMARY KEY (id),
     KEY idx_status_expire (status, expire_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客服知识库管理密钥(轮换记录)';
+
+-- 运行时配置(D5):模型地址/密钥/模型名/温度、RAG 召回参数、记忆窗口。
+-- 后台「AI 参数配置」页改的就是这张表;未设置的项回落 application.yml / local-keys.properties。
+-- 注意:llm.api-key 在此以明文存储(与 local-keys.properties 同级别),库权限需自行收紧。
+-- 本表由 SettingService 启动时 CREATE TABLE IF NOT EXISTS 兜底,手工建库时以此为准。
+CREATE TABLE IF NOT EXISTS ai_setting (
+    setting_key   VARCHAR(64)  NOT NULL COMMENT '配置键,如 llm.model / rag.top-k',
+    setting_value VARCHAR(512) DEFAULT NULL COMMENT '配置值(文本)',
+    remark        VARCHAR(255) DEFAULT NULL COMMENT '备注',
+    update_time   DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (setting_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客服运行时配置(模型/RAG/记忆)';

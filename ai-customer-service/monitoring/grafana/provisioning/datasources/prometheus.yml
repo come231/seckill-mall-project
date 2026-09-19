@@ -1,0 +1,19 @@
+# Grafana 数据源自动配置(挂进 /etc/grafana/provisioning/datasources/)
+#
+# uid 写死成 prometheus-ai 是为了跟仪表盘 JSON 里引用的 uid 对上。
+# 如果让 Grafana 自动生成 uid,仪表盘加载后会找不到数据源、所有面板显示 "Datasource not found"。
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus-ai
+    type: prometheus
+    access: proxy
+    # 容器间通信用服务名 prometheus(compose 里定义的),不是 localhost
+    url: http://prometheus:9090
+    isDefault: true
+    # 不允许在界面上改:配置以文件为准,避免有人手改完一重启就丢
+    editable: false
+    jsonData:
+      timeInterval: 15s
+      # 与 Prometheus 的 scrape_interval 对齐;不设的话 Grafana 会按最小步长查询,图会很毛糙

@@ -32,11 +32,25 @@ public class KnowledgeAdminController {
         this.keyService = keyService;
     }
 
+    /**
+     * 鉴权。错误信息按原因分开写——原来三种情况共用一句"密钥错误、已过期或未授权",
+     * 管理员根本分不清是自己没填、填错了,还是共享钥被轮换作废了,只能反复试。
+     */
     private Result<Void> checkKey(String key) {
-        if (!keyService.isAllowed(key)) {
-            return Result.error(401, "管理密钥错误、已过期或未授权(X-Admin-Key)");
+        if (key == null || key.isBlank()) {
+            return Result.error(401, "未提供管理密钥:请在页面顶部输入 X-Admin-Key 后点「保存并加载」");
         }
-        return null;
+        if (keyService.isAllowed(key)) {
+            return null;
+        }
+        if (keyService.isMaster(key)) {
+            return null;
+        }
+        // 命中过历史共享钥 = 就是被轮换/过期了,可以直接说清楚
+        if (keyService.isRevokedOrExpired(key)) {
+            return Result.error(401, "该管理密钥已过期或已被轮换作废:请用「密钥管理(超管)」签发新钥,或改用引导密钥");
+        }
+        return Result.error(401, "管理密钥不正确:请核对密钥,或用「密钥管理(超管)」重新签发");
     }
 
     /** 列出知识文档源 */
@@ -101,6 +115,21 @@ public class KnowledgeAdminController {
         }
         int n = kbService.syncProducts();
         return Result.ok(Map.of("synced", n));
+    }
+
+    /**
+     * 重建向量索引:用 MySQL 里的文档原文把 Chroma 向量重写一遍(替换式)。
+     * 向量库被清空/换实例后可一键恢复,不用把 FAQ、商品知识重新录一遍。
+     */
+    @PostMapping("/reindex")
+    public Result<?> reindex(@RequestHeader(value = ADMIN_KEY_HEADER, required = false) String key) {
+        Result<Void> denied = checkKey(key);
+        if (denied != null) {
+            return denied;
+        }
+        int before = kbService.countDocs();
+        int rebuilt = kbService.reindexFromDb();
+        return Result.ok(Map.of("docsInDb", before, "reindexed", rebuilt));
     }
 
     public record ManualReq(String title, String content) {

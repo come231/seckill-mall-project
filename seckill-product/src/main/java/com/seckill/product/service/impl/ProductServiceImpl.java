@@ -44,6 +44,12 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
     @Resource
     private RedisUtil redisUtil;
 
+    /** 客服推荐:默认返回条数。 */
+    private static final int DEFAULT_RECOMMEND_LIMIT = 5;
+
+    /** 客服推荐:单次返回条数上限(limit 会被拼进 LIMIT 子句,必须先钳成合法 int)。 */
+    private static final int MAX_RECOMMEND_LIMIT = 10;
+
     private static final Random random = new Random();
     @Autowired
     private RedissonUtil redissonUtil;
@@ -64,6 +70,67 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         wrapper.eq(Product::getStatus, 1).orderByDesc(Product::getCreateTime);
         Page<Product> productPage = page(pageParam, wrapper);
         return Result.success(productPage);
+    }
+
+    /** 按名称模糊搜索在售商品(客服只读;最多 5 条)。 */
+    @Override
+    public Result searchOnShelf(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return Result.success(new ArrayList<>());
+        }
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Product::getStatus, 1)
+                .like(Product::getProductName, keyword.trim())
+                .orderByDesc(Product::getCreateTime)
+                .last("LIMIT 5");
+        return Result.success(list(wrapper));
+    }
+
+    /** 在售商品全量(客服知识库同步等只读调用)。 */
+    @Override
+    public Result listAllOnShelf() {
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Product::getStatus, 1).orderByAsc(Product::getId);
+        return Result.success(list(wrapper));
+    }
+
+    /**
+     * 按需求推荐在售商品(客服只读)。
+     *
+     * <p>三个容易踩错的点:</p>
+     * <ol>
+     *   <li>关键词要匹配多个字段,<b>必须整体包在 {@code and(...)} 里</b>。直接链式
+     *       {@code eq(status).like(name).or().like(brand)} 会因运算符优先级变成
+     *       {@code status=1 AND name LIKE ? OR brand LIKE ?} —— status 过滤对 OR 分支失效,下架商品也会被推荐出去。</li>
+     *   <li>分类名匹配用 {@code apply(..., {0})} 的<b>绑定参数</b>,不能用 {@code inSql} 拼字符串:
+     *       keyword 来自用户(经模型转述),拼串就是一条 SQL 注入。</li>
+     *   <li>价格按<b>到手价</b>卡(秒杀价优先):秒杀商城用户实付的是 seckill_price,
+     *       只比 price 会把「标价 4999、秒杀 4199」的商品误杀在 4500 预算之外。</li>
+     * </ol>
+     */
+    @Override
+    public Result recommendOnShelf(String keyword, BigDecimal minPrice, BigDecimal maxPrice, Integer limit) {
+        int size = (limit == null || limit < 1) ? DEFAULT_RECOMMEND_LIMIT : Math.min(limit, MAX_RECOMMEND_LIMIT);
+        String kw = keyword == null ? null : keyword.trim();
+
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Product::getStatus, 1);
+        if (kw != null && !kw.isEmpty()) {
+            wrapper.and(w -> w.like(Product::getProductName, kw)
+                    .or().like(Product::getBrand, kw)
+                    .or().like(Product::getDescription, kw)
+                    .or().apply("category_id IN (SELECT id FROM product_category "
+                            + "WHERE category_name LIKE CONCAT('%', {0}, '%') AND status = 1)", kw));
+        }
+        String payPrice = "(CASE WHEN seckill_price > 0 THEN seckill_price ELSE price END)";
+        if (maxPrice != null) {
+            wrapper.apply(payPrice + " <= {0}", maxPrice);
+        }
+        if (minPrice != null) {
+            wrapper.apply(payPrice + " >= {0}", minPrice);
+        }
+        wrapper.orderByDesc(Product::getNum).last("LIMIT " + size);
+        return Result.success(list(wrapper));
     }
 
     /**

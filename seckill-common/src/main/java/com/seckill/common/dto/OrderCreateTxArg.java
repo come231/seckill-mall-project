@@ -32,6 +32,7 @@ public class OrderCreateTxArg implements Serializable {
     private Map<Long, ProductDTO> productMap;
     private List<Map<String, Object>> stockItems;
 
+    //单个商品
     public static OrderCreateTxArg single(
                     String orderNo, Long userId, Long productId, Integer num, ProductDTO product) {
         OrderCreateTxArg a = new OrderCreateTxArg();
@@ -43,7 +44,7 @@ public class OrderCreateTxArg implements Serializable {
         a.product = product;
         return a;
     }
-
+    //购物车
     public static OrderCreateTxArg cart(
                     String orderNo,
                     Long userId,

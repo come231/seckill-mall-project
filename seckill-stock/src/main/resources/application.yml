@@ -93,3 +93,44 @@ dubbo:
         check: false
         timeout: 15000
         retries: 0
+
+# 最小监控：Prometheus 拉取 http://localhost:8040/actuator/prometheus（勿对公网暴露）
+# 本服务无 Spring Security，actuator 端点不做鉴权，只暴露这两个够用的。
+management:
+    endpoints:
+        web:
+            exposure:
+                include: health,prometheus
+    metrics:
+        tags:
+            application: ${spring.application.name}
+
+# 商品消息热点缓冲器
+#
+# ⚠️ 定位是「纯观测层」：只统计商品消息量、识别热点 key、暴露指标，
+#    不改变任何库存扣减行为（聚合、事务边界、幂等、落库时机都不受影响）。
+#
+# ⚠️ 应用运行时必须加启动参数 --add-opens java.base/java.util.concurrent=ALL-UNNAMED，
+#    否则「桶数量 / 非空桶数 / 红黑树桶数」三个指标恒为 -1（只有一行 WARN，不报错）。
+#    原因见 HotKeyBufferMetrics 类注释。
+seckill:
+    stock:
+        hot-buffer:
+            enabled: true
+            # 滑动窗口长度：判热看的是「最近 window-millis 内该商品被下单多少次」
+            window-millis: 10000
+            # 窗口内的子格宽度。10 秒窗口切 10 格，每格 1 秒
+            sub-window-millis: 1000
+            # 判热阈值：窗口内消息数 ≥ 该值即迁入热点小 Map。200 ≈ 20 次/秒
+            threshold: 200
+            # 防抖：必须「连续」这么多窗口低于阈值才降级。代价是最迟晚 N×10 秒才降下来
+            demote-consecutive-windows: 2
+            # 冷 Map 初始容量（⚠️ 是构造参数，不是桶数）。
+            # 按预估 1000 个并发商品反推：要不触发扩容需 桶数 ≥ 1000/0.75 = 1334 → 取 2 的幂 2048；
+            # 而 new ConcurrentHashMap<>(1024) 内部换算后正好给出 2048 个桶。
+            # 若为了「要 1024 个桶」而传 512，会在第 768 个商品就扩容一次，与需求相反。
+            initial-capacity: 1024
+            # 热点 key 是极少数，故意开小，与冷数据在内存上隔离
+            hot-map-initial-capacity: 64
+            # 冷 Map 条目数超过该值才启动空闲清理（常态下不触发）
+            evict-above-size: 8192

@@ -1,0 +1,360 @@
+{
+  "uid": "seckill-stock-hot-buffer",
+  "title": "库存服务 · 商品消息热点缓冲器",
+  "description": "seckill-stock 的 ConcurrentHashMap 内部结构埋点 + 热 key 识别指标。\n\n⚠ 三个前提，缺一个看板就是空的或全是 -1：\n1) 服务启动时必须加 --add-opens java.base/java.util.concurrent=ALL-UNNAMED，否则桶数量/非空桶数/红黑树桶数恒为 -1（只打一行 WARN，不报错）；\n2) Prometheus 要有一个抓 127.0.0.1:8040/actuator/prometheus 的 job（见仓库根 monitoring/prometheus.yml 的 seckill-stock）；\n3) seckill-stock 依赖 Nacos/RocketMQ 才能启动，本机中间件没起的话 up 就是 0——指标面板空属于预期，不是配置错。\n\n指标名是实测暴露出来的字面名（见 PrometheusExpositionTest 断言），不是照命名约定推的。",
+  "tags": ["seckill", "stock", "concurrenthashmap", "hot-key"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "editable": true,
+  "time": { "from": "now-1h", "to": "now" },
+  "templating": { "list": [] },
+  "annotations": { "list": [] },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "服务状态",
+      "description": "Prometheus 能否抓到 seckill-stock。0=不可达（本机常见：Nacos/RocketMQ 没起，服务根本没跑起来）。",
+      "gridPos": { "h": 6, "w": 4, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          },
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"seckill-stock\"}",
+          "legendFormat": "{{instance}}",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "冷 Map 桶数量",
+      "description": "反射读到的 ConcurrentHashMap.table.length，真实桶数（不是构造参数！构造参数 1024 对应 2048 个桶）。\n\n-1 = 反射不可用 —— 启动参数没加 --add-opens java.base/java.util.concurrent=ALL-UNNAMED。这时另外两个桶指标也是 -1，看日志里那行 WARN。",
+      "gridPos": { "h": 6, "w": 5, "x": 4, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 0 }
+            ]
+          },
+          "mappings": [
+            { "type": "value", "options": { "-1": { "text": "反射不可用(缺 --add-opens)", "color": "red", "index": 0 } } }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hot_buffer_bucket_count",
+          "legendFormat": "bucket count",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "累计树化次数（近似）",
+      "description": "⚠ 这是【近似值】，不是 JDK 的真实计数。\n\nJDK 的 ConcurrentHashMap 没有暴露任何树化计数器（treeifyBin 是私有方法，无 JMX/MBean），所以这个值是由「当前红黑树桶数」的上升沿推导出来的：桶数从 2 涨到 3 就记 1 次。\n\n已知失真：漏掉「树化 → 退化回链表 → 再树化」这种在同一采样周期内来回的情况。要精确值只能改写 JDK 集合，不值得。",
+      "gridPos": { "h": 6, "w": 5, "x": 9, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": { "unit": "none", "decimals": 0 },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hot_buffer_treeify_total",
+          "legendFormat": "treeify (approx)",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "热点商品数",
+      "description": "当前在热点小 Map 中的商品数。热点是极少数，这个数字应该远小于冷 Map 条目数；如果它持续等于冷 Map 条目数，说明阈值配得太低，等于没有区分度。",
+      "gridPos": { "h": 6, "w": 5, "x": 14, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": { "unit": "none", "decimals": 0 },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hot_buffer_hot_size",
+          "legendFormat": "hot keys",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "冷 Map 条目数",
+      "description": "冷/温商品条目数。ConcurrentHashMap 只增不缩，这个数不会自己掉下去；超过 seckill.stock.hot-buffer.evict-above-size（默认 8192）才会触发空闲清理。",
+      "gridPos": { "h": 6, "w": 5, "x": 19, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": { "unit": "none", "decimals": 0 },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hot_buffer_main_size",
+          "legendFormat": "main entries",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "桶数量变化（看扩容有没有被压住）",
+      "description": "桶数是阶梯状上涨的：到 0.75×容量时翻倍（2048→4096→8192…），不是装满才扩。\n\n预设初始容量（initial-capacity=1024 → 2048 桶）的意义就在这里：商品数在 1536 以内时这条线应该是一条水平线。若看到阶梯，说明并发商品数超过了预估的 1000，该把 initial-capacity 调大。\n\n⚠ 阶梯会出现「半截」：Prometheus 15s 抓一次，一次扩容到下一次抓取之间看不到中间值。",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 5, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hot_buffer_bucket_count",
+          "legendFormat": "桶数量 table.length",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        },
+        {
+          "refId": "B",
+          "expr": "hot_buffer_nonempty_bin_count",
+          "legendFormat": "非空桶数",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "哈希分布质量：非空桶 / 桶数量",
+      "description": "理想值接近 0（大量空桶，冲突少）。\n\n越接近 1 说明哈希冲突越严重、每个桶都堆了元素 —— 到了 1 附近就该关注红黑树桶数了。productId 是 Long，哈希分布本来就好，这条线一般会很低；如果它突然抬高，先怀疑 key 类型被改成了 hashCode 很差的东西。",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 3,
+          "min": 0,
+          "max": 1,
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hot_buffer_nonempty_bin_count / hot_buffer_bucket_count",
+          "legendFormat": "非空桶占比",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "红黑树桶数（当前）",
+      "description": "当前处于红黑树（TreeBin）形态的桶数。这是【真实值】，不是推导值。\n\n桶里元素超过 8 个且表长 ≥ 64 时才转红黑树。Long key 分布均匀，正常应该长期贴着 0。持续不为 0 = 真有大量 key 撞进同一个桶，值得查。",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hot_buffer_treebin_bin_count",
+          "legendFormat": "红黑树桶数",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "商品消息速率",
+      "description": "缓冲器每秒计入的商品消息数（rate 外推，非计数）。\n\n口径：秒杀路径按「一条消息一个 productId」记一笔；购物车路径是一条消息带多个商品行，按【行】各记一笔。所以这条线是所有商品的消息总速率，不代表订单数。",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "decimals": 2,
+          "min": 0,
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(hot_buffer_message_total[1m])",
+          "legendFormat": "消息/秒",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "热 key 迁移 / 回落速率",
+      "description": "冷→热（promotion）与热→冷（demotion）的每秒次数。\n\n看的是【抖动】：如果两条线长期贴着彼此来回跑（同一个商品反复升降），说明防抖还不够——阈值附近流量本身在抖。可以调大 demote-consecutive-windows（代价是最迟晚 N×10 秒才降下来）。\n\ndemotion 天然会滞后 promotion 至少 10~20 秒，这是「连续两个窗口」的设计代价，不是延迟故障。",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "decimals": 2,
+          "min": 0,
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(hot_buffer_promotion_total[1m])",
+          "legendFormat": "迁入热点",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        },
+        {
+          "refId": "B",
+          "expr": "rate(hot_buffer_demotion_total[1m])",
+          "legendFormat": "回落冷 Map",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "JVM 堆内存",
+      "description": "热点缓冲器是纯内存组件，堆的走势是它的成本口径。堆「锯齿」是正常 GC 形态；持续单边上涨且不回落才要查（比如冷 Map 条目失控）。",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": true }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(jvm_memory_used_bytes{job=\"seckill-stock\",area=\"heap\"})",
+          "legendFormat": "堆已用",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    }
+  ]
+}

@@ -21,6 +21,7 @@ import org.apache.dubbo.config.annotation.DubboReference;
 import com.seckill.order.mapper.OrderItemMapper;
 import com.seckill.order.mapper.OrderMapper;
 import com.seckill.order.service.OrderService;
+import com.seckill.order.vo.OrderSearchVO;
 import com.seckill.order.vo.OrderVO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.client.producer.LocalTransactionState;
@@ -36,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -57,6 +59,12 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements OrderService {
+
+    /** 客服检索订单:默认返回条数。 */
+    private static final int DEFAULT_SEARCH_LIMIT = 10;
+
+    /** 客服检索订单:单次返回条数上限(防止模型传个大数把上下文撑爆)。 */
+    private static final int MAX_SEARCH_LIMIT = 20;
 
     @DubboReference
     private ProductRpcService productRpcService;
@@ -562,6 +570,118 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         data.put("status", order.getStatus());
         return Result.success(data);
     }
+
+    /**
+     * 按订单号查询完整订单(含 order_item 明细),供客服/外部演示只读调用;不存在返回 null。
+     *
+     * @param userId
+     *            归属校验:非空时只返回属于该用户的订单,不属于返回 null(不传则不做校验,
+     *            兼容库存服务等内部调用方)
+     */
+    @Override
+    public OrderVO getDetailByOrderNo(String orderNo, Long userId) {
+        if (orderNo == null || orderNo.isBlank()) {
+            return null;
+        }
+        Order order = lambdaQuery().eq(Order::getOrderNo, orderNo.trim()).last("LIMIT 1").one();
+        if (order == null) {
+            return null;
+        }
+        if (userId != null && !userId.equals(order.getUserId())) {
+            log.warn("订单归属校验不通过，拒绝返回明细 orderNo={} 请求方userId={}", orderNo, userId);
+            return null;
+        }
+        return toOrderVO(order);
+    }
+
+    /**
+     * 按用户检索订单(客服机器人只读调用)。
+     *
+     * <p>统计(total/totalAmount)与列表(orders)用<b>同一套筛选条件</b>,只是各建一个 wrapper——
+     * LambdaQueryWrapper 是可变对象,复用会把 select/last 泄漏进另一条 SQL。</p>
+     */
+    @Override
+    public OrderSearchVO searchUserOrders(Long userId, String productKeyword, LocalDate dateFrom,
+                                          LocalDate dateTo, Integer status, Integer limit) {
+        if (userId == null) {
+            // 未识别到用户:让上层话术去引导登录,这里不抛异常
+            return OrderSearchVO.empty();
+        }
+        String keyword = productKeyword == null ? null : productKeyword.trim();
+        int size = (limit == null || limit < 1) ? DEFAULT_SEARCH_LIMIT : Math.min(limit, MAX_SEARCH_LIMIT);
+
+        OrderSearchVO vo = new OrderSearchVO();
+
+        // 1) 统计:命中总单数 + 未取消订单金额合计。
+        //    只取两列在内存里汇总,而不是另写一条 SUM SQL —— 换来的是「统计与列表口径零漂移」:
+        //    两者共用同一个 applySearchConditions,不可能出现两套 where 写歪。
+        //    代价是多读几行两列数据,而本接口范围是「单个用户的订单」,量级可忽略。
+        LambdaQueryWrapper<Order> statWrapper = new LambdaQueryWrapper<>();
+        applySearchConditions(statWrapper, userId, keyword, dateFrom, dateTo, status);
+        statWrapper.select(Order::getTotalAmount, Order::getStatus);
+        List<Order> matched = list(statWrapper);
+        if (matched != null) {
+            vo.setTotal(matched.size());
+            BigDecimal amount = BigDecimal.ZERO;
+            for (Order m : matched) {
+                if (OrderSearchVO.countedInAmount(m.getStatus()) && m.getTotalAmount() != null) {
+                    amount = amount.add(m.getTotalAmount());
+                }
+            }
+            vo.setTotalAmount(amount);
+        }
+
+        // 2) 列表:同样条件 + 下单时间倒序 + LIMIT
+        LambdaQueryWrapper<Order> wrapper = new LambdaQueryWrapper<>();
+        applySearchConditions(wrapper, userId, keyword, dateFrom, dateTo, status);
+        wrapper.orderByDesc(Order::getCreateTime).orderByDesc(Order::getId).last("LIMIT " + size);
+        List<Order> orders = list(wrapper);
+        if (orders == null || orders.isEmpty()) {
+            return vo;
+        }
+
+        // 明细批量装配(与 getMyOrders 同一套写法):一次 in 查询再按 orderId 分组
+        List<Long> orderIds = orders.stream().map(Order::getId).collect(Collectors.toList());
+        Map<Long, List<OrderItem>> itemsByOrderId = orderItemMapper
+                .selectList(new LambdaQueryWrapper<OrderItem>().in(OrderItem::getOrderId, orderIds))
+                .stream().collect(Collectors.groupingBy(OrderItem::getOrderId));
+
+        List<OrderVO> vos = new ArrayList<>(orders.size());
+        for (Order order : orders) {
+            OrderVO orderVO = BeanConvertUtils.convert(order, OrderVO.class);
+            orderVO.setItems(itemsByOrderId.getOrDefault(order.getId(), Collections.emptyList()));
+            vos.add(orderVO);
+        }
+        vo.setOrders(vos);
+        return vo;
+    }
+
+    /**
+     * 把「按用户检索订单」的筛选条件灌进 wrapper(统计与列表共用,保证口径一致)。
+     *
+     * <p>商品名走 order_item 的<b>参数化子查询</b>而不是「先查 orderId 列表再 in(...)」:
+     * 前者没有条数上限(不会少算 total),也不会踩 MyBatis-Plus 把空集合拼成 {@code IN ()} 触发 MySQL 1064。
+     * {@code apply} 里的 {0}/{1} 是绑定参数,不是字符串拼接。</p>
+     */
+    private void applySearchConditions(LambdaQueryWrapper<Order> wrapper, Long userId, String keyword,
+                                       LocalDate dateFrom, LocalDate dateTo, Integer status) {
+        wrapper.eq(Order::getUserId, userId);
+        if (status != null) {
+            wrapper.eq(Order::getStatus, status);
+        }
+        if (dateFrom != null) {
+            wrapper.ge(Order::getCreateTime, dateFrom.atStartOfDay());
+        }
+        if (dateTo != null) {
+            // 用「< 次日零点」而非「<= 当日 23:59:59」:列精度将来提到毫秒也不会漏当天最后一段
+            wrapper.lt(Order::getCreateTime, dateTo.plusDays(1).atStartOfDay());
+        }
+        if (keyword != null && !keyword.isEmpty()) {
+            wrapper.apply("id IN (SELECT order_id FROM order_item WHERE user_id = {0} "
+                    + "AND product_name LIKE CONCAT('%', {1}, '%'))", userId, keyword);
+        }
+    }
+
 
     /**
      * 消费者扣 DB 失败时由库存服务回调：仅关单，不调用 returnStock

@@ -13,6 +13,12 @@
 #   spring.ai.vectorstore.chroma.client.host=http://localhost
 #   spring.ai.vectorstore.chroma.client.port=8002
 #   spring.ai.vectorstore.chroma.initialize-schema=true(首次启动自动建 collection)
+#
+# ⚠ 挂载点必须是 /data,不能沿用 0.5.x 的 /chroma/chroma:
+#   chromadb/chroma:1.0.0 把 sqlite 落在 /data/chroma.sqlite3(实测)。挂错目录时
+#   容器一旦被重建(docker compose down/up、Docker 重启),向量就随容器可写层一起消失,
+#   表现为「MySQL 里文档都在、检索却永远 0 命中」——客服会一路答"没有查到依据"。
+#   本项目已踩过这个坑(2026-09-10 全库向量丢失),改动挂载点前请先确认镜像的持久化目录。
 services:
   chroma:
     image: chromadb/chroma:1.0.0
@@ -20,8 +26,10 @@ services:
     ports:
       - "8002:8000"
     volumes:
-      - ai-chroma-data:/chroma/chroma
+      - ai-chroma-data:/data
     restart: unless-stopped
 
 volumes:
+  # 固定卷名,免得换个目录/换台机器 compose 项目名一变就指向另一个空卷(那也是"向量莫名清空"的一种)
   ai-chroma-data:
+    name: ai-chroma-data

@@ -70,7 +70,7 @@
             type="textarea"
             :autosize="{ minRows: 1, maxRows: 3 }"
             resize="none"
-            placeholder="问我售后政策、商品价格,或报订单号查进度…"
+            placeholder="问我售后政策、商品价格,或「我最近的订单到哪了」…"
             @keydown.enter.exact.prevent="send(input)"
           />
           <el-button type="primary" :icon="Promotion" :loading="sending" :disabled="!input.trim()"
@@ -89,7 +89,7 @@ import { sendRobotSSE, robotChat, robotSessionInfo } from '@/api/robot'
 
 const SESSION_KEY = 'robot_session_id'
 const GREETING =
-  '您好,我是「小M」,秒杀商城智能客服 🤖\n我可以帮您:\n• 解答退换货 / 发货 / 售后政策\n• 查询商品价格与库存\n• 查询订单进度(报订单号即可)\n有疑问也可随时让我转接人工客服。'
+  '您好,我是「小M」,秒杀商城智能客服 🤖\n我可以帮您:\n• 解答退换货 / 发货 / 售后政策\n• 查询商品价格与库存\n• 查订单进度、买过什么、花了多少钱(不用报订单号,直接问就行)\n• 想买什么说需求,我按预算给您推荐\n有疑问也可随时让我转接人工客服。'
 
 const open = ref(false)
 const input = ref('')
@@ -99,7 +99,7 @@ const transferred = ref(false)
 const transferredBanner = ref(false)
 const msgBoxRef = ref(null)
 
-const quickQuestions = ['你们退换货政策是什么？', '华为 Mate 70 多少钱', '帮我转人工']
+const quickQuestions = ['我最近的订单到哪了？', '我想买个耳机，预算 300 以内', '华为 Mate 70 多少钱', '帮我转人工']
 
 const renderText = (t) => (t || '').replace(/\n/g, '<br/>')
 const ensureSessionId = () => localStorage.getItem(SESSION_KEY) || null

@@ -67,6 +67,39 @@ public interface ProductService extends IService<Product> {
     Result seckillList();
 
     /**
+     * 按名称模糊搜索在售商品(供客服机器人等内部只读调用;最多 5 条)
+     *
+     * @param keyword
+     *            关键词(商品名)
+     * @return 在售商品列表
+     */
+    Result searchOnShelf(String keyword);
+
+    /**
+     * 在售商品全量列表(供客服知识库商品同步等只读调用)
+     *
+     * @return 全部在售商品
+     */
+    Result listAllOnShelf();
+
+    /**
+     * 按用户需求推荐在售商品(供客服机器人只读调用)。
+     * 关键词同时模糊匹配 商品名/品牌/描述/分类名;价格区间按「到手价」(秒杀价优先)过滤。
+     *
+     * @param keyword
+     *            需求关键词(可空;空则不限关键词)
+     * @param minPrice
+     *            预算下限(可空)
+     * @param maxPrice
+     *            预算上限(可空)
+     * @param limit
+     *            最多返回条数(默认 5、上限 10)
+     * @return 候选商品列表(按销量倒序)
+     */
+    Result recommendOnShelf(String keyword, java.math.BigDecimal minPrice, java.math.BigDecimal maxPrice,
+                            Integer limit);
+
+    /**
      * description TODO: 添加商品
      *
      * @param product

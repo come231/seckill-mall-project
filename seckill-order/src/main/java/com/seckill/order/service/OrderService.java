@@ -3,6 +3,7 @@ package com.seckill.order.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.seckill.common.core.Result;
 import com.seckill.order.entity.Order;
+import com.seckill.order.vo.OrderSearchVO;
 import com.seckill.order.vo.OrderVO;
 
 import java.util.List;
@@ -239,4 +240,36 @@ public interface OrderService extends IService<Order> {
      * @return 订单VO
      */
     OrderVO getOrderVoById(Long id);
+
+    /**
+     * 按订单号查询完整订单详情(含 order_item 明细),供客服/外部演示只读调用;不存在返回 null。
+     *
+     * @param orderNo
+     *            订单号
+     * @param userId
+     *            归属校验:非空时只返回属于该用户的订单,不属于则返回 null(不传则不校验)
+     * @return 订单VO(含明细)或 null
+     */
+    OrderVO getDetailByOrderNo(String orderNo, Long userId);
+
+    /**
+     * description TODO: 按用户检索订单(客服机器人只读调用)：支持商品名模糊、下单时间区间、状态过滤。
+     * 全部条件可空,空则不加该条件;结果与统计口径一致(金额合计排除已取消)。
+     *
+     * @param userId
+     *            用户ID(必填;为空返回空结果)
+     * @param productKeyword
+     *            商品名称关键词(模糊匹配 order_item.product_name;可空)
+     * @param dateFrom
+     *            下单时间起(含当天 00:00:00;可空)
+     * @param dateTo
+     *            下单时间止(含当天 23:59:59;可空)
+     * @param status
+     *            订单状态(可空)
+     * @param limit
+     *            最多返回几条订单(默认 10、上限 20)
+     * @return 检索结果(总数 + 金额合计 + 订单明细列表)
+     */
+    OrderSearchVO searchUserOrders(Long userId, String productKeyword, java.time.LocalDate dateFrom,
+                                   java.time.LocalDate dateTo, Integer status, Integer limit);
 }

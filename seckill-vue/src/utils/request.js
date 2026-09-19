@@ -5,7 +5,8 @@ import { useUserStore } from '@/stores/user'
 
 const request = axios.create({
   //生产环境
-  baseURL: 'http://localhost:8000', //使用nginx反向代理，前端请求相对路径即可'/api',
+  baseURL: '/api',
+  //baseURL: 'http://localhost:8000', //使用nginx反向代理，前端请求相对路径即可'/api',
   //正常直接转发到网关地址http://localhost:8000
   timeout: 10000,
 })

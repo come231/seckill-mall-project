@@ -1,0 +1,658 @@
+{
+  "uid": "ai-customer-service",
+  "title": "AI 智能客服 · AI 指标",
+  "description": "Spring AI 1.1.8 内置观测指标(gen_ai.* / db.vector.*) + JVM/HTTP 运行时指标。数据源由 provisioning 自动配置,面板里的 uid 必须与 datasources/prometheus.yml 里的 uid 一致。\n\n注意:标了【P95 需 histogram】的面板依赖 application.yml 里的 management.distribution.percentiles-histogram 配置,删掉那几条配置这些面板会变空。",
+  "tags": ["ai", "spring-ai", "seckill"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "editable": true,
+  "time": { "from": "now-3h", "to": "now" },
+  "templating": { "list": [] },
+  "annotations": { "list": [] },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "服务状态",
+      "description": "Prometheus 能不能抓到本服务。0=不可达。",
+      "gridPos": { "h": 6, "w": 4, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          },
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"ai-customer-service\"}",
+          "legendFormat": "{{instance}}",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "LLM 调用 QPS",
+      "description": "gen_ai_client_operation_seconds_count{gen_ai_operation_name=\"chat\"} 的 5 分钟速率。",
+      "gridPos": { "h": 6, "w": 5, "x": 4, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": { "unit": "reqps", "decimals": 2, "color": { "mode": "fixed", "fixedColor": "blue" } },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(gen_ai_client_operation_seconds_count{gen_ai_operation_name=\"chat\"}[5m]))",
+          "legendFormat": "chat",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "模型调用错误率",
+      "description": "失败数 / 总数。Micrometer 在没有异常时把 error 标签打成 \"none\",有异常时打成异常类名,所以失败 = error!=\"none\"。",
+      "gridPos": { "h": 6, "w": 5, "x": 9, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.02 },
+              { "color": "red", "value": 0.1 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(gen_ai_client_operation_seconds_count{gen_ai_operation_name=\"chat\",error!=\"none\"}[5m])) / sum(rate(gen_ai_client_operation_seconds_count{gen_ai_operation_name=\"chat\"}[5m]))) or vector(0)",
+          "legendFormat": "错误率",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "模型调用 P95【需 histogram】",
+      "description": "依赖 management.distribution.percentiles-histogram.gen_ai.client.operation=true。没有 _bucket 序列时这里会显示 No data。",
+      "gridPos": { "h": 6, "w": 5, "x": 14, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 5 },
+              { "color": "red", "value": 10 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(gen_ai_client_operation_seconds_bucket{gen_ai_operation_name=\"chat\"}[5m])))",
+          "legendFormat": "P95",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "近 1h token 消耗",
+      "description": "gen_ai_token_type=\"total\" 的增量,可直接用来估成本。input/output 的拆分见下面的 token 面板。",
+      "gridPos": { "h": 6, "w": 5, "x": 19, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "purple" } },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(gen_ai_client_token_usage_total{gen_ai_token_type=\"total\"}[1h]))",
+          "legendFormat": "tokens",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "LLM 调用次数(按模型)",
+      "description": "gen_ai_request_model 是请求侧模型名(deepseek-chat)。若后台通过 /robot/settings 覆盖过模型,这里会跟着变——看到两个模型名说明切换发生过。",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never", "pointSize": 5 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "showLegend": true, "calcs": ["mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (gen_ai_request_model) (rate(gen_ai_client_operation_seconds_count{gen_ai_operation_name=\"chat\"}[5m]))",
+          "legendFormat": "{{gen_ai_request_model}}",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "LLM 调用延迟分位【需 histogram】",
+      "description": "P50/P95/P99。用分位数而不是平均值——平均值会被大量快请求稀释,掩盖长尾。",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": { "drawStyle": "line", "fillOpacity": 0, "lineWidth": 2, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(gen_ai_client_operation_seconds_bucket{gen_ai_operation_name=\"chat\"}[5m])))",
+          "legendFormat": "P50",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(gen_ai_client_operation_seconds_bucket{gen_ai_operation_name=\"chat\"}[5m])))",
+          "legendFormat": "P95",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(gen_ai_client_operation_seconds_bucket{gen_ai_operation_name=\"chat\"}[5m])))",
+          "legendFormat": "P99",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "调用次数拆解(chat / embedding)",
+      "description": "gen_ai.client.operation 这一个指标名是 LLM 调用和 ONNX embedding 共用的,只能靠 gen_ai_operation_name 区分(chat 的 gen_ai_system=openai,embedding 的是 onnx)。做聚合时不过滤会把两者混在一起,这是最容易误读的地方。",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["mean"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(gen_ai_client_operation_seconds_count{gen_ai_operation_name=\"chat\"}[5m]))",
+          "legendFormat": "chat (DeepSeek)",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(gen_ai_client_operation_seconds_count{gen_ai_operation_name=\"embedding\"}[5m]))",
+          "legendFormat": "embedding (ONNX)",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "失败次数(按异常类名)",
+      "description": "error 标签就是异常类名。AuthenticationException 说明 key 失效/欠费,TimeoutException 说明网络或上游限流——不用翻日志就能定性。",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": { "drawStyle": "bars", "fillOpacity": 60, "lineWidth": 1, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["sum"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (error) (rate(gen_ai_client_operation_seconds_count{error!=\"none\"}[5m]))",
+          "legendFormat": "{{error}}",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "token 速率(按类型)",
+      "description": "input = 送进模型的 prompt(含系统提示 + 记忆 + RAG 资料),output = 模型吐出的回答。input 突然抬高通常是记忆/摘要配置被改坏或者被刷。",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 2, "showPoints": "never", "stacking": { "mode": "none" } }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (gen_ai_token_type) (rate(gen_ai_client_token_usage_total{gen_ai_token_type!=\"total\"}[5m]))",
+          "legendFormat": "{{gen_ai_token_type}}",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+
+    {
+      "id": 30,
+      "type": "timeseries",
+      "title": "向量库操作速率",
+      "description": "db.vector.client.operation。检索、写入、删除都算。RAG 每次问答都会打一次检索。",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "showLegend": true, "calcs": ["mean"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (db_operation_name) (rate(db_vector_client_operation_seconds_count[5m]))",
+          "legendFormat": "{{db_operation_name}}",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "向量库检索延迟分位【需 histogram】",
+      "description": "只统计 db_operation_name=query(检索)。必须过滤:同一个指标名下还有 add(入库,要切块+批量写,慢得多),不过滤会被入库把分位整体拖高,看不出「检索到底快不快」。Chroma 是本机服务,实测单次检索 0.14s。",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": { "drawStyle": "line", "fillOpacity": 0, "lineWidth": 2, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(db_vector_client_operation_seconds_bucket{db_operation_name=\"query\"}[5m])))",
+          "legendFormat": "P50",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(db_vector_client_operation_seconds_bucket{db_operation_name=\"query\"}[5m])))",
+          "legendFormat": "P95",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(db_vector_client_operation_seconds_bucket{db_operation_name=\"query\"}[5m])))",
+          "legendFormat": "P99",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+
+    {
+      "id": 40,
+      "type": "timeseries",
+      "title": "HTTP 接口速率(客服接口)",
+      "description": "只用来看客服自己的接口。/robot/chat/stream 是 SSE 长连接,它的耗时天然就是整个流式回答的时长,别拿它当接口性能看。",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 30 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["mean"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (uri, status) (rate(http_server_requests_seconds_count{uri=~\"/robot/.*\"}[5m]))",
+          "legendFormat": "{{uri}} {{status}}",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "type": "timeseries",
+      "title": "HTTP 接口 P95【需 histogram】",
+      "description": "排除 SSE 流式接口——它的耗时就等于用户看了多久的答案,混进来会把整体分位数完全带偏。",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 30 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": { "drawStyle": "line", "fillOpacity": 0, "lineWidth": 2, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["mean"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, uri) (rate(http_server_requests_seconds_bucket{uri=~\"/robot/.*\", uri!~\".*/stream\"}[5m])))",
+          "legendFormat": "{{uri}}",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "type": "timeseries",
+      "title": "JVM 堆内存",
+      "description": "ONNX embedding 模型和 tokenizer 占的是 native 内存,不在这里——所以堆看着正常不代表进程不危险。heap max 必须按 id 过滤:jvm_memory_max_bytes{area=\"heap\"} 里 G1 Eden/Survivor 的值是 -1(未定义),直接 sum 是靠 -1 相互抵消才看着对,换个 GC 实现就崩。",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 30 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 1, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "showLegend": true, "calcs": ["mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(jvm_memory_used_bytes{area=\"heap\"})",
+          "legendFormat": "heap used",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(jvm_memory_max_bytes{area=\"heap\",id=~\".*(Old Gen|Tenured).*\"})",
+          "legendFormat": "heap max",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+
+    {
+      "id": 50,
+      "type": "timeseries",
+      "title": "数据库连接池(HikariCP)",
+      "description": "会话记忆、知识文档、密钥都在这一个池上。活跃连接贴着上限时,对话会开始变慢。",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 38 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "showLegend": true, "calcs": ["mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hikaricp_connections_active",
+          "legendFormat": "active",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        },
+        {
+          "refId": "B",
+          "expr": "hikaricp_connections_max",
+          "legendFormat": "max",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        },
+        {
+          "refId": "C",
+          "expr": "hikaricp_connections_pending",
+          "legendFormat": "pending",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "type": "timeseries",
+      "title": "JVM GC 耗时",
+      "description": "每次 GC 的累计耗时速率。长回答场景下 GC 抖动会直接反映成用户侧的卡顿。",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 38 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "showLegend": true, "calcs": ["mean", "max"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cause) (rate(jvm_gc_pause_seconds_sum[5m]))",
+          "legendFormat": "{{cause}}",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+
+    {
+      "id": 60,
+      "type": "stat",
+      "title": "单次调用输入 token 均值",
+      "description": "成本与「prompt 是不是膨胀了」的第一信号。实测基线 4300~5400(prompt base 1007 字 + 技能指南 3840 字 + 摘要段 + top-3 召回资料;带工具轮次的那次偏高)。分母必须是 chat 的调用次数——一轮对话会产生 1~2 次调用(工具轮会多一次),别拿轮次数去除。",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 46 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "orange", "value": 7000 },
+            { "color": "red", "value": 10000 }
+          ] }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(gen_ai_client_token_usage_total{gen_ai_operation_name=\"chat\",gen_ai_token_type=\"input\"}[10m])) / clamp_min(sum(rate(gen_ai_client_operation_seconds_count{gen_ai_operation_name=\"chat\"}[10m])), 0.001)",
+          "legendFormat": "input tok/call",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 61,
+      "type": "timeseries",
+      "title": "Embedding(ONNX) 调用延迟分位【需 histogram】",
+      "description": "bge-small-zh 本地 ONNX 推理的耗时。它和 LLM 共用 gen_ai.client.operation 这个指标名,靠 gen_ai_operation_name=embedding 区分。这条变慢会直接推高每次对话的首字延迟。",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 46 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": { "drawStyle": "line", "fillOpacity": 0, "lineWidth": 2, "showPoints": "never" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(gen_ai_client_operation_seconds_bucket{gen_ai_operation_name=\"embedding\"}[5m])))",
+          "legendFormat": "P50",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(gen_ai_client_operation_seconds_bucket{gen_ai_operation_name=\"embedding\"}[5m])))",
+          "legendFormat": "P95",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "type": "timeseries",
+      "title": "HTTP 服务端错误率",
+      "description": "用 outcome=SERVER_ERROR,不用 error!=\"none\":实测 SSE 端点 /robot/chat/stream 在客户端正常断连时会记成 error=\"IOException\" 但 outcome 仍是 SUCCESS、status 仍是 200——用 error 标签会把「用户关掉页面」当成服务端故障。已排除 /actuator/.*(Prometheus 自己每 15s 抓一次会稀释分母)。",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 46 },
+      "datasource": { "type": "prometheus", "uid": "prometheus-ai" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "custom": { "drawStyle": "line", "fillOpacity": 20, "lineWidth": 2, "showPoints": "never" },
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "red", "value": 0.05 }
+          ] }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(http_server_requests_seconds_count{outcome=\"SERVER_ERROR\",uri!~\"/actuator/.*\"}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{uri!~\"/actuator/.*\"}[5m])), 0.001)) or vector(0)",
+          "legendFormat": "5xx 占比",
+          "datasource": { "type": "prometheus", "uid": "prometheus-ai" }
+        }
+      ]
+    }
+  ]
+}

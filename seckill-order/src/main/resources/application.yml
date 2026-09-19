@@ -72,7 +72,7 @@ mybatis-plus:
 seckill:
     user-qps:
         rate-limit:
-            qps-limit: 1
+            qps-limit: 5
 #feign:
 #    httpclient:
 #        enabled: true                  # 必须开启

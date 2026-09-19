@@ -8,6 +8,19 @@ spring:
   # 其中以 deepseek.api-key=sk-xxx 存放 DeepSeek key;文件缺失时启动会因占位符解析失败而报错。
   config:
     import: optional:file:./local-keys.properties
+  # Feign(A2):SC2024.0.0 官方只配 Boot 3.4,本工程为 Boot 3.5.15 → 关兼容性校验器才能启动
+  # (仅用 openfeign 少数 starter,无 discovery/lb,实际兼容风险极低,以"能编译能跑"为准)
+  cloud:
+    compatibility-verifier:
+      enabled: false
+    openfeign:
+      client:
+        config:
+          default:
+            # 工具调用是串在 SSE 流里的:某个微服务卡住会一路拖到 SseEmitter 的 120s 上限,
+            # 用户看到的是「客服不说话」。默认 60s 太长,压到 5s,失败就按「服务暂时不可用」兜底。
+            connect-timeout: 2000
+            read-timeout: 5000
   # 复用现有 MySQL seckill_cloud(会话/知识源/业务查询),账号 root/root
   datasource:
     url: jdbc:mysql://localhost:3306/seckill_cloud?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
@@ -31,11 +44,24 @@ spring:
         options:
           model: deepseek-chat
           temperature: 0.3
+    # ---- 监控: 观测开关 ----
+    # 注意路径是 spring.ai.chat,与上面的 spring.ai.openai.chat 是两回事,互不影响。
+    # 三个开关默认都是 false,这里显式写出来是为了「防呆」:log-prompt/log-completion 一旦被
+    # 打开,用户的原始提问和模型回答会整段进日志——这是隐私事故,不是调试便利。
+    # (排查 prompt 问题时请临时改,改完必须改回来;日志会进 run.log 且不设上限。)
+    chat:
+      observations:
+        log-prompt: false
+        log-completion: false
     # ---- D2: Chroma 向量库(专用实例 1.0.0 @ 8002,支持 v2 API)----
     # 注: 本地 8001 的 chromadb:0.5.3 只支持 /api/v1,与 Spring AI 1.1.8 客户端
     #     (仅 v2)不兼容;1.0.0 对缺失 collection 的 GET 返回 404 → Spring AI 自动建
     #     tenant/database/collection。见 docker-compose.chroma.yml(mall-ai-chroma)。
     vectorstore:
+      # 与上面 chat.observations 同理:打开它会把**检索回来的知识库原文整段打进日志**,
+      # 和打 prompt 是同一级别的隐私事故。默认就是 false,显式写出来防呆。
+      observations:
+        log-query-response: false
       chroma:
         client:
           host: http://localhost
@@ -53,13 +79,59 @@ robot:
     # 检索召回参数(测试时按需微调)
     top-k: 3
     min-score: 0.6
+    # 溯源演示:命中资料时让模型在回答末尾单起一行标注【来源:文档标题】
+    # 答辩/演示置 true;常规跑测想比对原文时可置 false(代码默认 false,此处显式开)
+    show-source: true
     # 本地 ONNX embedding: 优先 bge-small-zh(classpath),失败自动回退内置 all-MiniLM-L6-v2
     bge-enabled: true
     bge-model: classpath:models/bge-small-zh-v1.5/model.onnx
     bge-tokenizer: classpath:models/bge-small-zh-v1.5/tokenizer.json
   memory:
-    # 单会话注入给模型的最近消息条数(窗口,控 token),并落库 ai_message 可复盘
-    window: 8
+    # 上下文记忆按 token 预算裁剪:从最新消息往前累加,到预算即停,优先保留最新对话。
+    # 注意这里没有「条数」可配:留几条由 token 预算算出来,配个小条数会把预算整体盖掉。
+    token-budget: 2000
+    # 会话摘要(超出预算的旧消息压缩而来)最多占的 token,超出按 token 边界从头部裁掉
+    summary-tokens: 400
+    # 每轮结束异步把挤出窗口的旧消息折进摘要;关掉则超预算的旧内容直接丢弃
+    summary-enabled: true
+  # ---- A2: 工具经 Feign url 直连商城微服务(internal 只读端点)----
+  # 生产可把 url 换成 lb://服务名(Nacos 服务发现),此处演示直连本机端口
+  ms:
+    order-url: http://127.0.0.1:8060
+    product-url: http://127.0.0.1:8030
+    # 库存(seckill-stock):商品表 product.num 是销量不是库存,报库存状态必须查这里
+    stock-url: http://127.0.0.1:8040
+
+# ---- 监控: Prometheus 拉取 http://localhost:8900/actuator/prometheus ----
+# ⚠ 本服务**没有** Spring Security,actuator 端点不做任何鉴权。只暴露这两个够用的,
+#   切勿对公网暴露(要暴露请先加鉴权或走内网)。写法与 seckill-gateway/seckill-order 对齐。
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    tags:
+      # 打上服务名标签,多个服务共用一个 Prometheus 时才能在 Grafana 里按 application 区分
+      application: ${spring.application.name}
+    # Spring AI 的耗时指标默认只导出 count/sum/max —— 没有直方图桶,Prometheus 里
+    # histogram_quantile() 算不出 P95/P99,仪表盘上的延迟面板会全是空的。
+    # 下面这几条是「延迟面板能用」的前提,别删。
+    # ⚠ 必须缩进在 metrics 底下,完整路径是 management.metrics.distribution.percentiles-histogram。
+    #   少缩进一层就成了 management.distribution.* —— Boot 不认识这个属性,既不报错也不警告,
+    #   直接忽略。表现是 _bucket 序列一条都不出现、所有 P95 面板全空。这个坑真踩过(2026-09-15)。
+    # 只在真正需要分位数的指标上开:histogram 会显著增加时间序列数量(每个 bucket 一条)。
+    distribution:
+      percentiles-histogram:
+        gen_ai.client.operation: true      # LLM 调用 + ONNX embedding 耗时(两者共用这一个指标名)
+        db.vector.client.operation: true   # 向量库检索耗时
+        http.server.requests: true         # HTTP 接口耗时
+        # ⚠ 不要照抄别人的配置往这里加 spring.ai.chat.client / spring.ai.tool / spring.ai.advisor:
+        #   这三个名字在 Spring AI 1.1.8 里确实存在(DefaultChatClientObservationConvention 等),
+        #   但**本应用从不发出这些观测**——2026-09-15 实测:默认链路、ChatClientProvider 手工链路、
+        #   工具调用、SSE 流式四条路都跑过,/actuator/prometheus 里 spring_ai_* 一条不出现。
+        #   (向量库是例外,它用的是 db.vector.* 且带 spring_ai_kind="vector_store" 标签。)
+        #   加了也不报错、只是永不生效,但会让人以为「有这条看板」,反而是坑。
 
 logging:
   level:

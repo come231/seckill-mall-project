@@ -14,7 +14,22 @@
         />
         <el-button type="primary" :icon="Lock" @click="saveKey">保存并加载</el-button>
         <el-button :icon="Key" @click="openKeyDialog">密钥管理(超管)</el-button>
+        <!-- 让"密钥到底行不行"一眼可见,别等点了按钮才弹一个语焉不详的错 -->
+        <el-tag v-if="!hasKey" type="info">未设置密钥</el-tag>
+        <el-tag v-else-if="keyState === 'checking'" type="info">校验中…</el-tag>
+        <el-tag v-else-if="keyState === 'ok'" type="success">密钥有效</el-tag>
+        <el-tag v-else type="danger" class="key-bad" @click="showKeyError">密钥无效,点此看原因</el-tag>
       </div>
+      <el-alert
+        v-if="keyError"
+        type="error"
+        :closable="true"
+        show-icon
+        :title="keyError"
+        description="提示:管理密钥由超管在「密钥管理(超管)」里签发;共享钥被轮换后旧钥立即失效,需要重新签发。"
+        class="key-error"
+        @close="keyError = ''"
+      />
       <div class="stat-row">
         <el-tag v-for="s in statTags" :key="s.label" class="stat-tag" :type="s.type">
           {{ s.label }}: {{ s.n }} 篇 / {{ s.chunks }} chunk
@@ -37,6 +52,7 @@
             <el-button type="success" :icon="DocumentAdd" @click="dialogVisible = true">手工录入</el-button>
             <el-button type="warning" :icon="Box" @click="syncProduct">同步商品</el-button>
             <el-button type="primary" plain :icon="MagicStick" @click="seedFaq">载入FAQ种子</el-button>
+            <el-button type="danger" plain :icon="RefreshRight" @click="reindex">重建向量</el-button>
           </div>
         </div>
       </template>
@@ -103,6 +119,19 @@
         title="说明:生成新密钥后,旧密钥立即作废;新密钥明文仅显示一次,请复制保存并分发给其它管理员。"
         class="key-hint"
       />
+      <!-- 引导密钥从哪来、配没配:原来是纯靠猜,这里直接说清楚 -->
+      <el-alert
+        v-if="masterConfig"
+        :type="masterConfig.masterKeyConfigured ? 'success' : 'error'"
+        :closable="false"
+        show-icon
+        :title="
+          masterConfig.masterKeyConfigured
+            ? `服务端已配置引导密钥(${masterConfig.masterKeyHint}),来源:${masterConfig.masterKeySource}`
+            : '服务端未配置引导密钥:请先在 local-keys.properties 里设置 robot.master-key 并重启服务'
+        "
+        class="key-hint"
+      />
       <el-form label-width="120px" class="key-form">
         <el-form-item label="引导密钥" required>
           <el-input
@@ -110,7 +139,24 @@
             type="password"
             show-password
             placeholder="robot.master-key(仅超管持有,存于本地密钥文件)"
-          />
+          >
+            <template #append>
+              <el-button :icon="View" :loading="statusLoading" @click="checkMasterStatus">查看当前密钥</el-button>
+            </template>
+          </el-input>
+        </el-form-item>
+        <el-form-item v-if="masterStatus" label="有效共享钥">
+          <div class="status-block">
+            <el-tag :type="masterStatus.count > 0 ? 'success' : 'danger'">
+              {{ masterStatus.count }} 把有效
+            </el-tag>
+            <div v-for="k in masterStatus.activeKeys" :key="k.id" class="status-item">
+              #{{ k.id }} · {{ k.remark || '无备注' }} · 过期:{{ k.expireTime || '不过期' }}
+            </div>
+            <div v-if="masterStatus.count === 0" class="status-item warn">
+              当前没有任何有效共享钥 —— 知识库接口只能用引导密钥本身,或现在签发一把新钥。
+            </div>
+          </div>
         </el-form-item>
         <el-form-item label="有效期(小时)">
           <el-input-number v-model="expireHours" :min="0" :max="8760" placeholder="0=不过期" />
@@ -152,7 +198,9 @@ import {
   Key,
   Lock,
   MagicStick,
-  Refresh
+  Refresh,
+  RefreshRight,
+  View
 } from '@element-plus/icons-vue'
 import {
   robotKnowledgeList,
@@ -161,25 +209,52 @@ import {
   robotKnowledgeManual,
   robotKnowledgeSeed,
   robotKnowledgeSyncProduct,
+  robotKnowledgeReindex,
   robotAdminKeyGenerate,
   robotAdminKeyStatus,
+  robotAdminKeyConfig,
   getAdminKey,
-  setAdminKey
+  setAdminKey,
+  getMasterKey,
+  setMasterKey
 } from '@/api/robot'
 
 const docs = ref([])
 const loading = ref(false)
 const total = ref(0)
-const hasKey = computed(() => !!getAdminKey())
+
+// 密钥状态。注意不能用 computed 直接读 localStorage:它不响应式,setAdminKey 之后
+// computed 不会重算,页面会一直显示"未设置密钥"、删除按钮一直灰着。必须用 ref 手动同步。
+const adminKey = ref(getAdminKey())
+const hasKey = computed(() => !!adminKey.value)
+const keyState = ref('unknown') // unknown | checking | ok | bad
+const keyError = ref('')
+
+function markKeyOk() {
+  keyState.value = 'ok'
+  keyError.value = ''
+}
+
+function markKeyBad(e) {
+  keyState.value = 'bad'
+  keyError.value = e?.message || '管理密钥校验失败'
+}
+
+function showKeyError() {
+  if (keyError.value) ElMessage.error(keyError.value)
+}
 
 const keyInput = ref('')
-const saveKey = () => {
-  if (!keyInput.value.trim()) return ElMessage.warning('请输入管理密钥')
-  setAdminKey(keyInput.value.trim())
+const saveKey = async () => {
+  const v = keyInput.value.trim()
+  if (!v) return ElMessage.warning('请输入管理密钥')
+  setAdminKey(v)
+  adminKey.value = v
   keyInput.value = ''
-  ElMessage.success('管理密钥已保存')
-  loadDocs()
-  loadStats()
+  keyError.value = ''
+  keyState.value = 'checking'
+  await Promise.all([loadDocs(), loadStats()])
+  if (keyState.value === 'ok') ElMessage.success('管理密钥已保存,校验通过')
 }
 
 const sourceTag = (s) =>
@@ -191,7 +266,7 @@ const sourceTag = (s) =>
 
 const statTags = ref([])
 async function loadStats() {
-  if (!getAdminKey()) return
+  if (!hasKey.value) return
   try {
     const res = await robotKnowledgeStats()
     const bySource = res.data?.docsBySource || []
@@ -201,13 +276,15 @@ async function loadStats() {
       chunks: s.chunks,
       type: s.st === 'manual' ? 'primary' : s.st === 'product' ? 'warning' : 'success'
     }))
+    markKeyOk()
   } catch (e) {
+    markKeyBad(e)
     ElMessage.error(e.message || '获取统计失败(检查密钥/服务)')
   }
 }
 
 async function loadDocs() {
-  if (!getAdminKey()) {
+  if (!hasKey.value) {
     docs.value = []
     total.value = 0
     return
@@ -217,7 +294,9 @@ async function loadDocs() {
     const res = await robotKnowledgeList()
     docs.value = res.data || []
     total.value = docs.value.length
+    markKeyOk()
   } catch (e) {
+    markKeyBad(e)
     ElMessage.error(e.message || '加载失败(检查密钥/服务)')
     docs.value = []
   } finally {
@@ -235,6 +314,7 @@ async function handleDelete(row) {
     loadDocs()
     loadStats()
   } catch (e) {
+    markKeyBad(e)
     ElMessage.error(e.message || '删除失败')
   }
 }
@@ -279,7 +359,25 @@ async function seedFaq() {
     loadDocs()
     loadStats()
   } catch (e) {
+    markKeyBad(e)
     ElMessage.error(e.message || '载入失败')
+  }
+}
+
+/**
+ * 重建向量索引:向量库被清空(容器重建丢卷)或换了实例时,一键从 MySQL 原文把索引长回来。
+ * 这是"文档都在、检索却 0 命中"这类静默故障的兜底开关。
+ */
+async function reindex() {
+  try {
+    const res = await robotKnowledgeReindex()
+    ElMessage.success(
+      `向量已重建:${res.data?.reindexed ?? 0} 篇(库内文档共 ${res.data?.docsInDb ?? 0} 篇),现在可以正常检索了`
+    )
+    loadStats()
+  } catch (e) {
+    markKeyBad(e)
+    ElMessage.error(e.message || '重建失败')
   }
 }
 
@@ -290,25 +388,62 @@ const expireHours = ref(24)
 const remark = ref('')
 const generated = ref(null)
 const genLoading = ref(false)
+const statusLoading = ref(false)
+const masterConfig = ref(null)
+const masterStatus = ref(null)
 
 const openKeyDialog = async () => {
   keyDialogVisible.value = true
   generated.value = null
-  masterInput.value = ''
+  masterInput.value = getMasterKey() // 记住上次填过的引导密钥,不用每次重敲
   expireHours.value = 24
   remark.value = ''
+  masterStatus.value = null
+  loadMasterConfig()
+}
+
+/** 引导密钥配没配、打码长什么样(免鉴权接口,不泄露明文)。 */
+async function loadMasterConfig() {
+  try {
+    masterConfig.value = (await robotAdminKeyConfig()).data
+  } catch {
+    masterConfig.value = null
+  }
+}
+
+/** 用当前输入的引导密钥查"现在有几把有效共享钥"。 */
+async function checkMasterStatus() {
+  const mk = masterInput.value.trim()
+  if (!mk) return ElMessage.warning('请先输入引导密钥(X-Master-Key)')
+  statusLoading.value = true
+  try {
+    const res = await robotAdminKeyStatus(mk)
+    masterStatus.value = res.data
+    setMasterKey(mk)
+    ElMessage.success(`引导密钥有效,当前有效共享钥 ${res.data?.count ?? 0} 把`)
+  } catch (e) {
+    masterStatus.value = null
+    ElMessage.error(e.message || '引导密钥校验失败')
+  } finally {
+    statusLoading.value = false
+  }
 }
 
 async function generateKey() {
-  if (!masterInput.value.trim()) return ElMessage.warning('请输入引导密钥(X-Master-Key)')
+  const mk = masterInput.value.trim()
+  if (!mk) return ElMessage.warning('请输入引导密钥(X-Master-Key)')
   genLoading.value = true
   generated.value = null
   try {
-    const res = await robotAdminKeyGenerate(expireHours.value, remark.value.trim())
-    const { adminKey, expireTime } = res.data
-    generated.value = { adminKey, expireTime }
-    setAdminKey(adminKey) // 自动切换为新钥
-    ElMessage.success('新密钥已生成,旧密钥已作废')
+    const res = await robotAdminKeyGenerate(expireHours.value, remark.value.trim(), mk)
+    setMasterKey(mk) // 记住引导密钥,下次打开自动带出
+    const { adminKey: newKey, expireTime } = res.data
+    generated.value = { adminKey: newKey, expireTime }
+    setAdminKey(newKey) // 自动切换为新钥
+    adminKey.value = newKey
+    markKeyOk()
+    ElMessage.success('新密钥已生成,旧密钥已作废,并已设为当前管理密钥')
+    await checkMasterStatus()
     loadDocs()
     loadStats()
   } catch (e) {
@@ -357,6 +492,23 @@ onMounted(() => {
 }
 .stat-tag {
   font-weight: normal;
+}
+.key-bad {
+  cursor: pointer;
+}
+.key-error {
+  margin-bottom: 14px;
+}
+.status-block {
+  width: 100%;
+}
+.status-item {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #606266;
+}
+.status-item.warn {
+  color: #e6a23c;
 }
 .no-key-hint {
   margin-bottom: 14px;

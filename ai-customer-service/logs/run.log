@@ -38,105 +38,653 @@
 
  :: Spring Boot ::               (v3.5.15)
 
-2026-09-08T12:30:14.629+08:00  INFO 31436 --- [ai-customer-service] [           main] com.example.robot.RobotApplication       : Starting RobotApplication using Java 21.0.2 with PID 31436 (C:\Users\lenovo\Desktop\作业\项目\mall-seckill\ai-customer-service\target\classes started by lenovo in C:\Users\lenovo\Desktop\作业\项目\mall-seckill\ai-customer-service)
-2026-09-08T12:30:14.635+08:00  INFO 31436 --- [ai-customer-service] [           main] com.example.robot.RobotApplication       : No active profile set, falling back to 1 default profile: "default"
-2026-09-08T12:30:17.882+08:00  INFO 31436 --- [ai-customer-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8900 (http)
-2026-09-08T12:30:17.938+08:00  INFO 31436 --- [ai-customer-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
-2026-09-08T12:30:17.939+08:00  INFO 31436 --- [ai-customer-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.55]
-2026-09-08T12:30:18.144+08:00  INFO 31436 --- [ai-customer-service] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
-2026-09-08T12:30:18.147+08:00  INFO 31436 --- [ai-customer-service] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 3430 ms
-2026-09-08T12:30:18.687+08:00  INFO 31436 --- [ai-customer-service] [           main] o.s.a.transformers.ResourceCacheService  : Create cache root directory: C:\Users\lenovo\AppData\Local\Temp\spring-ai-onnx-generative
-2026-09-08T12:30:18.688+08:00  INFO 31436 --- [ai-customer-service] [           main] o.s.a.transformers.ResourceCacheService  : The class path resource [models/bge-small-zh-v1.5/tokenizer.json] resource with URI schema [file] is excluded from caching
-2026-09-08T12:30:19.003+08:00  INFO 31436 --- [ai-customer-service] [           main] ai.djl.util.Platform                     : Found matching platform from: jar:file:/C:/Program%20Files/Java/mvn-repository/ai/djl/huggingface/tokenizers/0.32.0/tokenizers-0.32.0.jar!/native/lib/tokenizers.properties
-2026-09-08T12:30:19.017+08:00  INFO 31436 --- [ai-customer-service] [           main] a.d.huggingface.tokenizers.jni.LibUtils  : Extracting native/lib/win-x86_64/cpu/libwinpthread-1.dll to cache ...
-2026-09-08T12:30:19.021+08:00  INFO 31436 --- [ai-customer-service] [           main] a.d.huggingface.tokenizers.jni.LibUtils  : Extracting native/lib/win-x86_64/cpu/libgcc_s_seh-1.dll to cache ...
-2026-09-08T12:30:19.026+08:00  INFO 31436 --- [ai-customer-service] [           main] a.d.huggingface.tokenizers.jni.LibUtils  : Extracting native/lib/win-x86_64/cpu/libstdc++-6.dll to cache ...
-2026-09-08T12:30:19.043+08:00  INFO 31436 --- [ai-customer-service] [           main] a.d.huggingface.tokenizers.jni.LibUtils  : Extracting native/lib/win-x86_64/cpu/tokenizers.dll to cache ...
-2026-09-08T12:30:19.202+08:00  WARN 31436 --- [ai-customer-service] [           main] a.d.h.tokenizers.HuggingFaceTokenizer    : maxLength is not explicitly specified, use modelMaxLength: 512
-2026-09-08T12:30:19.438+08:00  INFO 31436 --- [ai-customer-service] [           main] o.s.a.transformers.ResourceCacheService  : The class path resource [models/bge-small-zh-v1.5/model.onnx] resource with URI schema [file] is excluded from caching
-2026-09-08T12:30:20.134+08:00  INFO 31436 --- [ai-customer-service] [           main] o.s.a.t.TransformersEmbeddingModel       : Model input names: input_ids, attention_mask, token_type_ids
-2026-09-08T12:30:20.135+08:00  INFO 31436 --- [ai-customer-service] [           main] o.s.a.t.TransformersEmbeddingModel       : Model output names: last_hidden_state
-2026-09-08T12:30:21.319+08:00  WARN 31436 --- [ai-customer-service] [           main] ai.djl.pytorch.jni.LibUtils              : No matching cuda flavor for win-x86_64 found: cu065.
-2026-09-08T12:30:21.320+08:00  INFO 31436 --- [ai-customer-service] [           main] ai.djl.pytorch.jni.LibUtils              : Downloading https://publish.djl.ai/pytorch/2.5.1/cpu/win-x86_64/native/lib/torch.dll.gz ...
-2026-09-08T12:30:21.435+08:00  INFO 31436 --- [ai-customer-service] [           main] ai.djl.pytorch.jni.LibUtils              : Downloading https://publish.djl.ai/pytorch/2.5.1/cpu/win-x86_64/native/lib/uv.dll.gz ...
-2026-09-08T12:30:21.696+08:00  INFO 31436 --- [ai-customer-service] [           main] ai.djl.pytorch.jni.LibUtils              : Downloading https://publish.djl.ai/pytorch/2.5.1/cpu/win-x86_64/native/lib/torch_cpu.dll.gz ...
-2026-09-08T12:30:34.302+08:00  INFO 31436 --- [ai-customer-service] [           main] ai.djl.pytorch.jni.LibUtils              : Downloading https://publish.djl.ai/pytorch/2.5.1/cpu/win-x86_64/native/lib/c10.dll.gz ...
-2026-09-08T12:30:34.440+08:00  INFO 31436 --- [ai-customer-service] [           main] ai.djl.pytorch.jni.LibUtils              : Downloading https://publish.djl.ai/pytorch/2.5.1/cpu/win-x86_64/native/lib/fbgemm.dll.gz ...
-2026-09-08T12:30:34.706+08:00  INFO 31436 --- [ai-customer-service] [           main] ai.djl.pytorch.jni.LibUtils              : Downloading https://publish.djl.ai/pytorch/2.5.1/cpu/win-x86_64/native/lib/libiomp5md.dll.gz ...
-2026-09-08T12:30:34.901+08:00  INFO 31436 --- [ai-customer-service] [           main] ai.djl.pytorch.jni.LibUtils              : Downloading https://publish.djl.ai/pytorch/2.5.1/cpu/win-x86_64/native/lib/asmjit.dll.gz ...
-2026-09-08T12:30:35.025+08:00  INFO 31436 --- [ai-customer-service] [           main] ai.djl.pytorch.jni.LibUtils              : Downloading https://publish.djl.ai/pytorch/2.5.1/cpu/win-x86_64/native/lib/libiompstubs5md.dll.gz ...
-2026-09-08T12:30:36.093+08:00  INFO 31436 --- [ai-customer-service] [           main] ai.djl.pytorch.jni.LibUtils              : Downloading jni https://publish.djl.ai/pytorch/2.5.1/jnilib/0.32.0/win-x86_64/cpu/djl_torch.dll to cache ...
-2026-09-08T12:30:36.314+08:00  INFO 31436 --- [ai-customer-service] [           main] ai.djl.pytorch.engine.PtEngine           : PyTorch graph executor optimizer is enabled, this may impact your inference latency and throughput. See: https://docs.djl.ai/master/docs/development/inference_performance_optimization.html#graph-executor-optimization
-2026-09-08T12:30:36.355+08:00  INFO 31436 --- [ai-customer-service] [           main] ai.djl.pytorch.engine.PtEngine           : Number of inter-op threads is 8
-2026-09-08T12:30:36.355+08:00  INFO 31436 --- [ai-customer-service] [           main] ai.djl.pytorch.engine.PtEngine           : Number of intra-op threads is 8
-2026-09-08T12:30:36.434+08:00  INFO 31436 --- [ai-customer-service] [           main] c.e.robot.config.EmbeddingModelConfig    : [embedding] 启用 bge-small-zh, 向量维度=512
-2026-09-08T12:30:36.437+08:00  INFO 31436 --- [ai-customer-service] [           main] o.s.a.transformers.ResourceCacheService  : The class path resource [models/bge-small-zh-v1.5/tokenizer.json] resource with URI schema [file] is excluded from caching
-2026-09-08T12:30:36.489+08:00  WARN 31436 --- [ai-customer-service] [           main] a.d.h.tokenizers.HuggingFaceTokenizer    : maxLength is not explicitly specified, use modelMaxLength: 512
-2026-09-08T12:30:36.490+08:00  INFO 31436 --- [ai-customer-service] [           main] o.s.a.transformers.ResourceCacheService  : The class path resource [models/bge-small-zh-v1.5/model.onnx] resource with URI schema [file] is excluded from caching
-2026-09-08T12:30:36.989+08:00  INFO 31436 --- [ai-customer-service] [           main] o.s.a.t.TransformersEmbeddingModel       : Model input names: input_ids, attention_mask, token_type_ids
-2026-09-08T12:30:36.989+08:00  INFO 31436 --- [ai-customer-service] [           main] o.s.a.t.TransformersEmbeddingModel       : Model output names: last_hidden_state
-2026-09-08T12:30:38.447+08:00  INFO 31436 --- [ai-customer-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8900 (http) with context path '/'
-2026-09-08T12:30:38.455+08:00  INFO 31436 --- [ai-customer-service] [           main] com.example.robot.RobotApplication       : Started RobotApplication in 25.287 seconds (process running for 26.38)
-2026-09-08T12:32:12.428+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
-2026-09-08T12:32:12.430+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
-2026-09-08T12:32:12.445+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 15 ms
-2026-09-08T12:32:12.529+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
-2026-09-08T12:32:12.727+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@48d30bd0
-2026-09-08T12:32:12.728+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
-2026-09-08T12:32:12.778+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] com.example.robot.service.KbService      : [kb] removeBySource source=seed removed=0
-2026-09-08T12:32:13.504+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] com.example.robot.service.KbService      : [kb] ingest doc id=1 title=退换货政策 source=seed ref=null chunks=1
-2026-09-08T12:32:13.583+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] com.example.robot.service.KbService      : [kb] ingest doc id=2 title=发货与物流时效 source=seed ref=null chunks=1
-2026-09-08T12:32:13.646+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] com.example.robot.service.KbService      : [kb] ingest doc id=3 title=售后服务与保修 source=seed ref=null chunks=1
-2026-09-08T12:32:13.706+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] com.example.robot.service.KbService      : [kb] ingest doc id=4 title=秒杀活动规则 source=seed ref=null chunks=1
-2026-09-08T12:32:13.778+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] com.example.robot.service.KbService      : [kb] ingest doc id=5 title=支付与订单说明 source=seed ref=null chunks=1
-2026-09-08T12:32:13.835+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] com.example.robot.service.KbService      : [kb] ingest doc id=6 title=价格保护说明 source=seed ref=null chunks=1
-2026-09-08T12:32:13.894+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] com.example.robot.service.KbService      : [kb] ingest doc id=7 title=发票说明 source=seed ref=null chunks=1
-2026-09-08T12:32:13.952+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] com.example.robot.service.KbService      : [kb] ingest doc id=8 title=账号安全与优惠券使用 source=seed ref=null chunks=1
-2026-09-08T12:32:13.953+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-1] com.example.robot.service.KbService      : [kb] seedFaq 完成, 文档数=8
-2026-09-08T12:32:14.052+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] removeBySource source=product removed=0
-2026-09-08T12:32:14.310+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=9 title=【商品】Apple iPhone 16 source=product ref=7 chunks=1
-2026-09-08T12:32:14.381+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=10 title=【商品】华为 Mate 70 source=product ref=8 chunks=1
-2026-09-08T12:32:14.438+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=11 title=【商品】小米 15 source=product ref=9 chunks=1
-2026-09-08T12:32:14.484+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=12 title=【商品】无线蓝牙耳机 source=product ref=10 chunks=1
-2026-09-08T12:32:14.527+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=13 title=【商品】机械键盘 source=product ref=11 chunks=1
-2026-09-08T12:32:14.575+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=14 title=【商品】27寸 2K 显示器 source=product ref=12 chunks=1
-2026-09-08T12:32:14.626+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=15 title=【商品】联想电脑 source=product ref=26 chunks=1
-2026-09-08T12:32:14.626+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] syncProducts 完成, 商品数=7
-2026-09-08T12:33:27.135+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-3] c.e.r.controller.RobotChatController     : [chat] 命中 1 条资料, topScore=0.7301753759384155
-2026-09-08T12:33:29.335+08:00  INFO 31436 --- [ai-customer-service] [io-8900-exec-10] c.e.r.controller.RobotChatController     : [chat] 命中 1 条资料, topScore=0.6965166330337524
-2026-09-08T12:33:38.295+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] remove doc id=1
-2026-09-08T12:33:38.375+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] c.e.r.controller.RobotChatController     : [chat] 知识库未命中, 走普通问答: 你们的退换货政策是什么？可以无理由退货吗？
-2026-09-08T12:33:48.922+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-6] com.example.robot.service.KbService      : [kb] remove doc id=10
-2026-09-08T12:33:49.003+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-3] c.e.r.controller.RobotChatController     : [chat] 知识库未命中, 走普通问答: 华为 Mate 70 现在卖多少钱？给我介绍一下这款商品。
-2026-09-08T12:34:02.436+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] remove doc id=2
-2026-09-08T12:34:02.464+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] remove doc id=3
-2026-09-08T12:34:02.494+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] remove doc id=4
-2026-09-08T12:34:02.523+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] remove doc id=5
-2026-09-08T12:34:02.546+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] remove doc id=6
-2026-09-08T12:34:02.574+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] remove doc id=7
-2026-09-08T12:34:02.598+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] remove doc id=8
-2026-09-08T12:34:02.598+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] removeBySource source=seed removed=7
-2026-09-08T12:34:02.671+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=16 title=退换货政策 source=seed ref=null chunks=1
-2026-09-08T12:34:02.749+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=17 title=发货与物流时效 source=seed ref=null chunks=1
-2026-09-08T12:34:02.825+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=18 title=售后服务与保修 source=seed ref=null chunks=1
-2026-09-08T12:34:02.891+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=19 title=秒杀活动规则 source=seed ref=null chunks=1
-2026-09-08T12:34:02.954+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=20 title=支付与订单说明 source=seed ref=null chunks=1
-2026-09-08T12:34:03.011+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=21 title=价格保护说明 source=seed ref=null chunks=1
-2026-09-08T12:34:03.079+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=22 title=发票说明 source=seed ref=null chunks=1
-2026-09-08T12:34:03.141+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=23 title=账号安全与优惠券使用 source=seed ref=null chunks=1
-2026-09-08T12:34:03.141+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] seedFaq 完成, 文档数=8
-2026-09-08T12:34:03.240+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] remove doc id=9
-2026-09-08T12:34:03.272+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] remove doc id=11
-2026-09-08T12:34:03.306+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] remove doc id=12
-2026-09-08T12:34:03.339+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] remove doc id=13
-2026-09-08T12:34:03.368+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] remove doc id=14
-2026-09-08T12:34:03.399+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] remove doc id=15
-2026-09-08T12:34:03.400+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] removeBySource source=product removed=6
-2026-09-08T12:34:03.443+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] ingest doc id=24 title=【商品】Apple iPhone 16 source=product ref=7 chunks=1
-2026-09-08T12:34:03.490+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] ingest doc id=25 title=【商品】华为 Mate 70 source=product ref=8 chunks=1
-2026-09-08T12:34:03.529+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] ingest doc id=26 title=【商品】小米 15 source=product ref=9 chunks=1
-2026-09-08T12:34:03.573+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] ingest doc id=27 title=【商品】无线蓝牙耳机 source=product ref=10 chunks=1
-2026-09-08T12:34:03.615+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] ingest doc id=28 title=【商品】机械键盘 source=product ref=11 chunks=1
-2026-09-08T12:34:03.660+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] ingest doc id=29 title=【商品】27寸 2K 显示器 source=product ref=12 chunks=1
-2026-09-08T12:34:03.705+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] ingest doc id=30 title=【商品】联想电脑 source=product ref=26 chunks=1
-2026-09-08T12:34:03.706+08:00  INFO 31436 --- [ai-customer-service] [nio-8900-exec-4] com.example.robot.service.KbService      : [kb] syncProducts 完成, 商品数=7
+2026-09-08T14:45:26.218+08:00  INFO 35600 --- [ai-customer-service] [           main] com.example.robot.RobotApplication       : Starting RobotApplication using Java 21.0.2 with PID 35600 (C:\Users\lenovo\Desktop\作业\项目\mall-seckill\ai-customer-service\target\classes started by lenovo in C:\Users\lenovo\Desktop\作业\项目\mall-seckill\ai-customer-service)
+2026-09-08T14:45:26.222+08:00  INFO 35600 --- [ai-customer-service] [           main] com.example.robot.RobotApplication       : No active profile set, falling back to 1 default profile: "default"
+2026-09-08T14:45:28.165+08:00  INFO 35600 --- [ai-customer-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8900 (http)
+2026-09-08T14:45:28.192+08:00  INFO 35600 --- [ai-customer-service] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-09-08T14:45:28.194+08:00  INFO 35600 --- [ai-customer-service] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.55]
+2026-09-08T14:45:28.330+08:00  INFO 35600 --- [ai-customer-service] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-09-08T14:45:28.333+08:00  INFO 35600 --- [ai-customer-service] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 2053 ms
+2026-09-08T14:45:28.530+08:00  INFO 35600 --- [ai-customer-service] [           main] o.s.a.transformers.ResourceCacheService  : The class path resource [models/bge-small-zh-v1.5/tokenizer.json] resource with URI schema [file] is excluded from caching
+2026-09-08T14:45:28.769+08:00  INFO 35600 --- [ai-customer-service] [           main] ai.djl.util.Platform                     : Found matching platform from: jar:file:/C:/Program%20Files/Java/mvn-repository/ai/djl/huggingface/tokenizers/0.32.0/tokenizers-0.32.0.jar!/native/lib/tokenizers.properties
+2026-09-08T14:45:28.834+08:00  WARN 35600 --- [ai-customer-service] [           main] a.d.h.tokenizers.HuggingFaceTokenizer    : maxLength is not explicitly specified, use modelMaxLength: 512
+2026-09-08T14:45:28.981+08:00  INFO 35600 --- [ai-customer-service] [           main] o.s.a.transformers.ResourceCacheService  : The class path resource [models/bge-small-zh-v1.5/model.onnx] resource with URI schema [file] is excluded from caching
+2026-09-08T14:45:29.508+08:00  INFO 35600 --- [ai-customer-service] [           main] o.s.a.t.TransformersEmbeddingModel       : Model input names: input_ids, attention_mask, token_type_ids
+2026-09-08T14:45:29.508+08:00  INFO 35600 --- [ai-customer-service] [           main] o.s.a.t.TransformersEmbeddingModel       : Model output names: last_hidden_state
+2026-09-08T14:45:29.569+08:00  WARN 35600 --- [ai-customer-service] [           main] ai.djl.pytorch.jni.LibUtils              : No matching cuda flavor for win-x86_64 found: cu065.
+2026-09-08T14:45:30.203+08:00  INFO 35600 --- [ai-customer-service] [           main] ai.djl.pytorch.engine.PtEngine           : PyTorch graph executor optimizer is enabled, this may impact your inference latency and throughput. See: https://docs.djl.ai/master/docs/development/inference_performance_optimization.html#graph-executor-optimization
+2026-09-08T14:45:30.304+08:00  INFO 35600 --- [ai-customer-service] [           main] ai.djl.pytorch.engine.PtEngine           : Number of inter-op threads is 8
+2026-09-08T14:45:30.305+08:00  INFO 35600 --- [ai-customer-service] [           main] ai.djl.pytorch.engine.PtEngine           : Number of intra-op threads is 8
+2026-09-08T14:45:30.375+08:00  INFO 35600 --- [ai-customer-service] [           main] c.e.robot.config.EmbeddingModelConfig    : [embedding] 启用 bge-small-zh, 向量维度=512
+2026-09-08T14:45:30.379+08:00  INFO 35600 --- [ai-customer-service] [           main] o.s.a.transformers.ResourceCacheService  : The class path resource [models/bge-small-zh-v1.5/tokenizer.json] resource with URI schema [file] is excluded from caching
+2026-09-08T14:45:30.402+08:00  WARN 35600 --- [ai-customer-service] [           main] a.d.h.tokenizers.HuggingFaceTokenizer    : maxLength is not explicitly specified, use modelMaxLength: 512
+2026-09-08T14:45:30.403+08:00  INFO 35600 --- [ai-customer-service] [           main] o.s.a.transformers.ResourceCacheService  : The class path resource [models/bge-small-zh-v1.5/model.onnx] resource with URI schema [file] is excluded from caching
+2026-09-08T14:45:30.799+08:00  INFO 35600 --- [ai-customer-service] [           main] o.s.a.t.TransformersEmbeddingModel       : Model input names: input_ids, attention_mask, token_type_ids
+2026-09-08T14:45:30.799+08:00  INFO 35600 --- [ai-customer-service] [           main] o.s.a.t.TransformersEmbeddingModel       : Model output names: last_hidden_state
+2026-09-08T14:45:33.077+08:00  INFO 35600 --- [ai-customer-service] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8900 (http) with context path '/'
+2026-09-08T14:45:33.086+08:00  INFO 35600 --- [ai-customer-service] [           main] com.example.robot.RobotApplication       : Started RobotApplication in 7.58 seconds (process running for 8.135)
+2026-09-08T14:48:04.225+08:00  INFO 35600 --- [ai-customer-service] [nio-8900-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-09-08T14:48:04.226+08:00  INFO 35600 --- [ai-customer-service] [nio-8900-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-09-08T14:48:04.253+08:00  INFO 35600 --- [ai-customer-service] [nio-8900-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 26 ms
+2026-09-08T14:48:04.368+08:00  WARN 35600 --- [ai-customer-service] [nio-8900-exec-1] .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.http.converter.HttpMessageNotReadableException: JSON parse error: Invalid UTF-8 middle byte 0xe3]
+2026-09-08T14:48:28.875+08:00  INFO 35600 --- [ai-customer-service] [nio-8900-exec-2] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-09-08T14:48:29.088+08:00  INFO 35600 --- [ai-customer-service] [nio-8900-exec-2] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@362ab950
+2026-09-08T14:48:29.091+08:00  INFO 35600 --- [ai-customer-service] [nio-8900-exec-2] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-09-08T14:48:29.406+08:00  INFO 35600 --- [ai-customer-service] [nio-8900-exec-2] c.e.r.controller.RobotChatController     : [chat] 命中 1 条资料, topScore=0.6125062704086304
+2026-09-08T14:48:31.613+08:00 ERROR 35600 --- [ai-customer-service] [nio-8900-exec-3] o.a.c.c.C.[.[.[/].[dispatcherServlet]    : Servlet.service() for servlet [dispatcherServlet] threw exception
+
+java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+	at java.base/sun.nio.ch.SocketDispatcher.write0(Native Method) ~[na:na]
+	at java.base/sun.nio.ch.SocketDispatcher.write(SocketDispatcher.java:54) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.writeFromNativeBuffer(IOUtil.java:137) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:102) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:58) ~[na:na]
+	at java.base/sun.nio.ch.SocketChannelImpl.write(SocketChannelImpl.java:542) ~[na:na]
+	at org.apache.tomcat.util.net.NioChannel.write(NioChannel.java:129) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.NioEndpoint$NioSocketWrapper.doWrite(NioEndpoint.java:1436) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.doWrite(SocketWrapperBase.java:748) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.flushBlocking(SocketWrapperBase.java:714) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.flush(SocketWrapperBase.java:699) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11OutputBuffer$SocketOutputBuffer.flush(Http11OutputBuffer.java:574) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.filters.ChunkedOutputFilter.flush(ChunkedOutputFilter.java:132) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11OutputBuffer.flush(Http11OutputBuffer.java:216) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11Processor.flush(Http11Processor.java:1283) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.AbstractProcessor.action(AbstractProcessor.java:408) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.Response.action(Response.java:201) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.OutputBuffer.doFlush(OutputBuffer.java:298) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.OutputBuffer.flush(OutputBuffer.java:264) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.CoyoteOutputStream.flush(CoyoteOutputStream.java:130) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleServletOutputStream.flush(StandardServletAsyncWebRequest.java:415) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.util.StreamUtils.copy(StreamUtils.java:137) ~[spring-core-6.2.19.jar:6.2.19]
+	at org.springframework.http.converter.StringHttpMessageConverter.writeInternal(StringHttpMessageConverter.java:128) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.http.converter.StringHttpMessageConverter.writeInternal(StringHttpMessageConverter.java:44) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.http.converter.AbstractHttpMessageConverter.write(AbstractHttpMessageConverter.java:234) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.sendInternal(ResponseBodyEmitterReturnValueHandler.java:315) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.send(ResponseBodyEmitterReturnValueHandler.java:302) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.sendInternal(ResponseBodyEmitter.java:256) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.send(ResponseBodyEmitter.java:243) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.SseEmitter.send(SseEmitter.java:130) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at com.example.robot.controller.RobotChatController.lambda$stream$0(RobotChatController.java:150) ~[classes/:na]
+	at reactor.core.publisher.FluxPeek$PeekSubscriber.onNext(FluxPeek.java:185) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxFilter$FilterSubscriber.tryOnNext(FluxFilter.java:142) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMapFuseable$MapFuseableConditionalSubscriber.tryOnNext(FluxMapFuseable.java:317) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandleFuseable$HandleFuseableConditionalSubscriber.tryOnNext(FluxHandleFuseable.java:562) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.runAsync(FluxPublishOn.java:1004) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.run(FluxPublishOn.java:1079) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:84) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:37) ~[reactor-core-3.7.19.jar:3.7.19]
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317) ~[na:na]
+	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:304) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642) ~[na:na]
+	at java.base/java.lang.Thread.run(Thread.java:1583) ~[na:na]
+
+2026-09-08T14:48:31.612+08:00 ERROR 35600 --- [ai-customer-service] [oundedElastic-1] c.e.r.controller.RobotChatController     : [stream] 对话失败 sessionId=S1788850108860-8167 : java.lang.IllegalStateException: client disconnected
+
+java.lang.IllegalStateException: client disconnected
+	at com.example.robot.controller.RobotChatController.lambda$stream$0(RobotChatController.java:152) ~[classes/:na]
+	at reactor.core.publisher.FluxPeek$PeekSubscriber.onNext(FluxPeek.java:185) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxFilter$FilterSubscriber.tryOnNext(FluxFilter.java:142) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMapFuseable$MapFuseableConditionalSubscriber.tryOnNext(FluxMapFuseable.java:317) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandleFuseable$HandleFuseableConditionalSubscriber.tryOnNext(FluxHandleFuseable.java:562) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.runAsync(FluxPublishOn.java:1004) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.run(FluxPublishOn.java:1079) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:84) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:37) ~[reactor-core-3.7.19.jar:3.7.19]
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317) ~[na:na]
+	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:304) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642) ~[na:na]
+	at java.base/java.lang.Thread.run(Thread.java:1583) ~[na:na]
+Caused by: org.springframework.web.context.request.async.AsyncRequestNotUsableException: ServletOutputStream failed to flush: java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+	at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleHttpServletResponse.handleIOException(StandardServletAsyncWebRequest.java:346) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleServletOutputStream.flush(StandardServletAsyncWebRequest.java:418) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.util.StreamUtils.copy(StreamUtils.java:137) ~[spring-core-6.2.19.jar:6.2.19]
+	at org.springframework.http.converter.StringHttpMessageConverter.writeInternal(StringHttpMessageConverter.java:128) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.http.converter.StringHttpMessageConverter.writeInternal(StringHttpMessageConverter.java:44) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.http.converter.AbstractHttpMessageConverter.write(AbstractHttpMessageConverter.java:234) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.sendInternal(ResponseBodyEmitterReturnValueHandler.java:315) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.send(ResponseBodyEmitterReturnValueHandler.java:302) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.sendInternal(ResponseBodyEmitter.java:256) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.send(ResponseBodyEmitter.java:243) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.SseEmitter.send(SseEmitter.java:130) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at com.example.robot.controller.RobotChatController.lambda$stream$0(RobotChatController.java:150) ~[classes/:na]
+	... 31 common frames omitted
+Caused by: org.apache.catalina.connector.ClientAbortException: java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+	at org.apache.catalina.connector.OutputBuffer.doFlush(OutputBuffer.java:302) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.OutputBuffer.flush(OutputBuffer.java:264) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.CoyoteOutputStream.flush(CoyoteOutputStream.java:130) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleServletOutputStream.flush(StandardServletAsyncWebRequest.java:415) ~[spring-web-6.2.19.jar:6.2.19]
+	... 41 common frames omitted
+Caused by: java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+	at java.base/sun.nio.ch.SocketDispatcher.write0(Native Method) ~[na:na]
+	at java.base/sun.nio.ch.SocketDispatcher.write(SocketDispatcher.java:54) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.writeFromNativeBuffer(IOUtil.java:137) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:102) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:58) ~[na:na]
+	at java.base/sun.nio.ch.SocketChannelImpl.write(SocketChannelImpl.java:542) ~[na:na]
+	at org.apache.tomcat.util.net.NioChannel.write(NioChannel.java:129) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.NioEndpoint$NioSocketWrapper.doWrite(NioEndpoint.java:1436) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.doWrite(SocketWrapperBase.java:748) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.flushBlocking(SocketWrapperBase.java:714) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.flush(SocketWrapperBase.java:699) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11OutputBuffer$SocketOutputBuffer.flush(Http11OutputBuffer.java:574) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.filters.ChunkedOutputFilter.flush(ChunkedOutputFilter.java:132) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11OutputBuffer.flush(Http11OutputBuffer.java:216) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11Processor.flush(Http11Processor.java:1283) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.AbstractProcessor.action(AbstractProcessor.java:408) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.Response.action(Response.java:201) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.OutputBuffer.doFlush(OutputBuffer.java:298) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	... 44 common frames omitted
+
+2026-09-08T14:48:31.630+08:00 ERROR 35600 --- [ai-customer-service] [oundedElastic-1] reactor.core.publisher.Operators         : Operator called default onErrorDropped
+
+reactor.core.Exceptions$ErrorCallbackNotImplemented: java.lang.IllegalStateException: ResponseBodyEmitter has already completed
+Caused by: java.lang.IllegalStateException: ResponseBodyEmitter has already completed
+	at org.springframework.util.Assert.state(Assert.java:101) ~[spring-core-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.send(ResponseBodyEmitter.java:241) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.SseEmitter.send(SseEmitter.java:130) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at com.example.robot.controller.RobotChatController.sendDone(RobotChatController.java:184) ~[classes/:na]
+	at com.example.robot.controller.RobotChatController.lambda$stream$1(RobotChatController.java:158) ~[classes/:na]
+	at reactor.core.publisher.FluxPeek$PeekSubscriber.onError(FluxPeek.java:213) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeek$PeekSubscriber.onError(FluxPeek.java:222) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeek$PeekSubscriber.onNext(FluxPeek.java:194) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxFilter$FilterSubscriber.tryOnNext(FluxFilter.java:142) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMapFuseable$MapFuseableConditionalSubscriber.tryOnNext(FluxMapFuseable.java:317) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandleFuseable$HandleFuseableConditionalSubscriber.tryOnNext(FluxHandleFuseable.java:562) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.runAsync(FluxPublishOn.java:1004) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.run(FluxPublishOn.java:1079) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:84) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:37) ~[reactor-core-3.7.19.jar:3.7.19]
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317) ~[na:na]
+	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:304) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642) ~[na:na]
+	at java.base/java.lang.Thread.run(Thread.java:1583) ~[na:na]
+	Suppressed: java.lang.IllegalStateException: client disconnected
+		at com.example.robot.controller.RobotChatController.lambda$stream$0(RobotChatController.java:152) ~[classes/:na]
+		at reactor.core.publisher.FluxPeek$PeekSubscriber.onNext(FluxPeek.java:185) ~[reactor-core-3.7.19.jar:3.7.19]
+		... 30 common frames omitted
+	Caused by: org.springframework.web.context.request.async.AsyncRequestNotUsableException: ServletOutputStream failed to flush: java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+		at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleHttpServletResponse.handleIOException(StandardServletAsyncWebRequest.java:346)
+		at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleServletOutputStream.flush(StandardServletAsyncWebRequest.java:418)
+		at org.springframework.util.StreamUtils.copy(StreamUtils.java:137)
+		at org.springframework.http.converter.StringHttpMessageConverter.writeInternal(StringHttpMessageConverter.java:128)
+		at org.springframework.http.converter.StringHttpMessageConverter.writeInternal(StringHttpMessageConverter.java:44)
+		at org.springframework.http.converter.AbstractHttpMessageConverter.write(AbstractHttpMessageConverter.java:234)
+		at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.sendInternal(ResponseBodyEmitterReturnValueHandler.java:315)
+		at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.send(ResponseBodyEmitterReturnValueHandler.java:302)
+		at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.sendInternal(ResponseBodyEmitter.java:256)
+		at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.send(ResponseBodyEmitter.java:243)
+		at org.springframework.web.servlet.mvc.method.annotation.SseEmitter.send(SseEmitter.java:130)
+		at com.example.robot.controller.RobotChatController.lambda$stream$0(RobotChatController.java:150)
+		... 31 common frames omitted
+	Caused by: org.apache.catalina.connector.ClientAbortException: java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+		at org.apache.catalina.connector.OutputBuffer.doFlush(OutputBuffer.java:302)
+		at org.apache.catalina.connector.OutputBuffer.flush(OutputBuffer.java:264)
+		at org.apache.catalina.connector.CoyoteOutputStream.flush(CoyoteOutputStream.java:130)
+		at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleServletOutputStream.flush(StandardServletAsyncWebRequest.java:415)
+		... 41 common frames omitted
+	Caused by: java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+		at java.base/sun.nio.ch.SocketDispatcher.write0(Native Method)
+		at java.base/sun.nio.ch.SocketDispatcher.write(SocketDispatcher.java:54)
+		at java.base/sun.nio.ch.IOUtil.writeFromNativeBuffer(IOUtil.java:137)
+		at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:102)
+		at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:58)
+		at java.base/sun.nio.ch.SocketChannelImpl.write(SocketChannelImpl.java:542)
+		at org.apache.tomcat.util.net.NioChannel.write(NioChannel.java:129)
+		at org.apache.tomcat.util.net.NioEndpoint$NioSocketWrapper.doWrite(NioEndpoint.java:1436)
+		at org.apache.tomcat.util.net.SocketWrapperBase.doWrite(SocketWrapperBase.java:748)
+		at org.apache.tomcat.util.net.SocketWrapperBase.flushBlocking(SocketWrapperBase.java:714)
+		at org.apache.tomcat.util.net.SocketWrapperBase.flush(SocketWrapperBase.java:699)
+		at org.apache.coyote.http11.Http11OutputBuffer$SocketOutputBuffer.flush(Http11OutputBuffer.java:574)
+		at org.apache.coyote.http11.filters.ChunkedOutputFilter.flush(ChunkedOutputFilter.java:132)
+		at org.apache.coyote.http11.Http11OutputBuffer.flush(Http11OutputBuffer.java:216)
+		at org.apache.coyote.http11.Http11Processor.flush(Http11Processor.java:1283)
+		at org.apache.coyote.AbstractProcessor.action(AbstractProcessor.java:408)
+		at org.apache.coyote.Response.action(Response.java:201)
+		at org.apache.catalina.connector.OutputBuffer.doFlush(OutputBuffer.java:298)
+		... 44 common frames omitted
+
+2026-09-08T14:48:31.630+08:00 ERROR 35600 --- [ai-customer-service] [nio-8900-exec-3] o.a.c.c.C.[.[.[/].[dispatcherServlet]    : Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception
+
+java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+	at java.base/sun.nio.ch.SocketDispatcher.write0(Native Method) ~[na:na]
+	at java.base/sun.nio.ch.SocketDispatcher.write(SocketDispatcher.java:54) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.writeFromNativeBuffer(IOUtil.java:137) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:102) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:58) ~[na:na]
+	at java.base/sun.nio.ch.SocketChannelImpl.write(SocketChannelImpl.java:542) ~[na:na]
+	at org.apache.tomcat.util.net.NioChannel.write(NioChannel.java:129) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.NioEndpoint$NioSocketWrapper.doWrite(NioEndpoint.java:1436) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.doWrite(SocketWrapperBase.java:748) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.flushBlocking(SocketWrapperBase.java:714) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.flush(SocketWrapperBase.java:699) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11OutputBuffer$SocketOutputBuffer.flush(Http11OutputBuffer.java:574) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.filters.ChunkedOutputFilter.flush(ChunkedOutputFilter.java:132) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11OutputBuffer.flush(Http11OutputBuffer.java:216) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11Processor.flush(Http11Processor.java:1283) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.AbstractProcessor.action(AbstractProcessor.java:408) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.Response.action(Response.java:201) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.OutputBuffer.doFlush(OutputBuffer.java:298) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.OutputBuffer.flush(OutputBuffer.java:264) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.CoyoteOutputStream.flush(CoyoteOutputStream.java:130) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleServletOutputStream.flush(StandardServletAsyncWebRequest.java:415) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.util.StreamUtils.copy(StreamUtils.java:137) ~[spring-core-6.2.19.jar:6.2.19]
+	at org.springframework.http.converter.StringHttpMessageConverter.writeInternal(StringHttpMessageConverter.java:128) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.http.converter.StringHttpMessageConverter.writeInternal(StringHttpMessageConverter.java:44) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.http.converter.AbstractHttpMessageConverter.write(AbstractHttpMessageConverter.java:234) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.sendInternal(ResponseBodyEmitterReturnValueHandler.java:315) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.send(ResponseBodyEmitterReturnValueHandler.java:302) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.sendInternal(ResponseBodyEmitter.java:256) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.send(ResponseBodyEmitter.java:243) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.SseEmitter.send(SseEmitter.java:130) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at com.example.robot.controller.RobotChatController.lambda$stream$0(RobotChatController.java:150) ~[classes/:na]
+	at reactor.core.publisher.FluxPeek$PeekSubscriber.onNext(FluxPeek.java:185) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxFilter$FilterSubscriber.tryOnNext(FluxFilter.java:142) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMapFuseable$MapFuseableConditionalSubscriber.tryOnNext(FluxMapFuseable.java:317) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandleFuseable$HandleFuseableConditionalSubscriber.tryOnNext(FluxHandleFuseable.java:562) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.runAsync(FluxPublishOn.java:1004) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.run(FluxPublishOn.java:1079) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:84) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:37) ~[reactor-core-3.7.19.jar:3.7.19]
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317) ~[na:na]
+	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:304) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642) ~[na:na]
+	at java.base/java.lang.Thread.run(Thread.java:1583) ~[na:na]
+
+2026-09-08T14:48:50.467+08:00  INFO 35600 --- [ai-customer-service] [oundedElastic-2] com.example.robot.tool.CustomerTools     : [tool] 会话标记转人工 sessionId=test-sse-transfer1 reason=用户明确表示不想和机器人沟通，要求转人工客服
+2026-09-08T14:50:51.368+08:00  INFO 35600 --- [ai-customer-service] [io-8900-exec-10] c.e.r.controller.RobotChatController     : [chat] 命中 1 条资料, topScore=0.6125062704086304
+2026-09-08T14:50:52.501+08:00 ERROR 35600 --- [ai-customer-service] [oundedElastic-3] c.e.r.controller.RobotChatController     : [stream] 对话失败 sessionId=S1788850251280-9413 : java.lang.IllegalStateException: client disconnected
+
+java.lang.IllegalStateException: client disconnected
+	at com.example.robot.controller.RobotChatController.lambda$stream$0(RobotChatController.java:152) ~[classes/:na]
+	at reactor.core.publisher.FluxPeek$PeekSubscriber.onNext(FluxPeek.java:185) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxFilter$FilterSubscriber.tryOnNext(FluxFilter.java:142) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMapFuseable$MapFuseableConditionalSubscriber.tryOnNext(FluxMapFuseable.java:317) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandleFuseable$HandleFuseableConditionalSubscriber.tryOnNext(FluxHandleFuseable.java:562) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.runAsync(FluxPublishOn.java:1004) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.run(FluxPublishOn.java:1079) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:84) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:37) ~[reactor-core-3.7.19.jar:3.7.19]
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317) ~[na:na]
+	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:304) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642) ~[na:na]
+	at java.base/java.lang.Thread.run(Thread.java:1583) ~[na:na]
+Caused by: org.springframework.web.context.request.async.AsyncRequestNotUsableException: ServletOutputStream failed to flush: java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+	at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleHttpServletResponse.handleIOException(StandardServletAsyncWebRequest.java:346) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleServletOutputStream.flush(StandardServletAsyncWebRequest.java:418) ~[spring-web-6.2.19.jar:6.2.19]
+	at java.base/java.io.FilterOutputStream.flush(FilterOutputStream.java:155) ~[na:na]
+	at com.fasterxml.jackson.core.json.UTF8JsonGenerator.flush(UTF8JsonGenerator.java:1205) ~[jackson-core-2.21.4.jar:2.21.4]
+	at com.fasterxml.jackson.databind.ObjectWriter.writeValue(ObjectWriter.java:1063) ~[jackson-databind-2.21.4.jar:2.21.4]
+	at org.springframework.http.converter.json.AbstractJackson2HttpMessageConverter.writeInternal(AbstractJackson2HttpMessageConverter.java:485) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.http.converter.AbstractGenericHttpMessageConverter.writeInternal(AbstractGenericHttpMessageConverter.java:133) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.http.converter.AbstractHttpMessageConverter.write(AbstractHttpMessageConverter.java:234) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.sendInternal(ResponseBodyEmitterReturnValueHandler.java:315) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.send(ResponseBodyEmitterReturnValueHandler.java:302) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.sendInternal(ResponseBodyEmitter.java:256) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.send(ResponseBodyEmitter.java:243) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.SseEmitter.send(SseEmitter.java:130) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at com.example.robot.controller.RobotChatController.lambda$stream$0(RobotChatController.java:150) ~[classes/:na]
+	... 31 common frames omitted
+Caused by: org.apache.catalina.connector.ClientAbortException: java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+	at org.apache.catalina.connector.OutputBuffer.doFlush(OutputBuffer.java:302) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.OutputBuffer.flush(OutputBuffer.java:264) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.CoyoteOutputStream.flush(CoyoteOutputStream.java:130) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleServletOutputStream.flush(StandardServletAsyncWebRequest.java:415) ~[spring-web-6.2.19.jar:6.2.19]
+	... 43 common frames omitted
+Caused by: java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+	at java.base/sun.nio.ch.SocketDispatcher.write0(Native Method) ~[na:na]
+	at java.base/sun.nio.ch.SocketDispatcher.write(SocketDispatcher.java:54) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.writeFromNativeBuffer(IOUtil.java:137) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:102) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:58) ~[na:na]
+	at java.base/sun.nio.ch.SocketChannelImpl.write(SocketChannelImpl.java:542) ~[na:na]
+	at org.apache.tomcat.util.net.NioChannel.write(NioChannel.java:129) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.NioEndpoint$NioSocketWrapper.doWrite(NioEndpoint.java:1436) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.doWrite(SocketWrapperBase.java:748) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.flushBlocking(SocketWrapperBase.java:714) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.flush(SocketWrapperBase.java:699) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11OutputBuffer$SocketOutputBuffer.flush(Http11OutputBuffer.java:574) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.filters.ChunkedOutputFilter.flush(ChunkedOutputFilter.java:132) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11OutputBuffer.flush(Http11OutputBuffer.java:216) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11Processor.flush(Http11Processor.java:1283) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.AbstractProcessor.action(AbstractProcessor.java:408) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.Response.action(Response.java:201) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.OutputBuffer.doFlush(OutputBuffer.java:298) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	... 46 common frames omitted
+
+2026-09-08T14:50:52.506+08:00 ERROR 35600 --- [ai-customer-service] [nio-8900-exec-1] o.a.c.c.C.[.[.[/].[dispatcherServlet]    : Servlet.service() for servlet [dispatcherServlet] threw exception
+
+java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+	at java.base/sun.nio.ch.SocketDispatcher.write0(Native Method) ~[na:na]
+	at java.base/sun.nio.ch.SocketDispatcher.write(SocketDispatcher.java:54) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.writeFromNativeBuffer(IOUtil.java:137) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:102) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:58) ~[na:na]
+	at java.base/sun.nio.ch.SocketChannelImpl.write(SocketChannelImpl.java:542) ~[na:na]
+	at org.apache.tomcat.util.net.NioChannel.write(NioChannel.java:129) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.NioEndpoint$NioSocketWrapper.doWrite(NioEndpoint.java:1436) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.doWrite(SocketWrapperBase.java:748) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.flushBlocking(SocketWrapperBase.java:714) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.flush(SocketWrapperBase.java:699) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11OutputBuffer$SocketOutputBuffer.flush(Http11OutputBuffer.java:574) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.filters.ChunkedOutputFilter.flush(ChunkedOutputFilter.java:132) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11OutputBuffer.flush(Http11OutputBuffer.java:216) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11Processor.flush(Http11Processor.java:1283) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.AbstractProcessor.action(AbstractProcessor.java:408) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.Response.action(Response.java:201) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.OutputBuffer.doFlush(OutputBuffer.java:298) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.OutputBuffer.flush(OutputBuffer.java:264) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.CoyoteOutputStream.flush(CoyoteOutputStream.java:130) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleServletOutputStream.flush(StandardServletAsyncWebRequest.java:415) ~[spring-web-6.2.19.jar:6.2.19]
+	at java.base/java.io.FilterOutputStream.flush(FilterOutputStream.java:155) ~[na:na]
+	at com.fasterxml.jackson.core.json.UTF8JsonGenerator.flush(UTF8JsonGenerator.java:1205) ~[jackson-core-2.21.4.jar:2.21.4]
+	at com.fasterxml.jackson.databind.ObjectWriter.writeValue(ObjectWriter.java:1063) ~[jackson-databind-2.21.4.jar:2.21.4]
+	at org.springframework.http.converter.json.AbstractJackson2HttpMessageConverter.writeInternal(AbstractJackson2HttpMessageConverter.java:485) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.http.converter.AbstractGenericHttpMessageConverter.writeInternal(AbstractGenericHttpMessageConverter.java:133) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.http.converter.AbstractHttpMessageConverter.write(AbstractHttpMessageConverter.java:234) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.sendInternal(ResponseBodyEmitterReturnValueHandler.java:315) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.send(ResponseBodyEmitterReturnValueHandler.java:302) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.sendInternal(ResponseBodyEmitter.java:256) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.send(ResponseBodyEmitter.java:243) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.SseEmitter.send(SseEmitter.java:130) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at com.example.robot.controller.RobotChatController.lambda$stream$0(RobotChatController.java:150) ~[classes/:na]
+	at reactor.core.publisher.FluxPeek$PeekSubscriber.onNext(FluxPeek.java:185) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxFilter$FilterSubscriber.tryOnNext(FluxFilter.java:142) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMapFuseable$MapFuseableConditionalSubscriber.tryOnNext(FluxMapFuseable.java:317) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandleFuseable$HandleFuseableConditionalSubscriber.tryOnNext(FluxHandleFuseable.java:562) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.runAsync(FluxPublishOn.java:1004) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.run(FluxPublishOn.java:1079) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:84) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:37) ~[reactor-core-3.7.19.jar:3.7.19]
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317) ~[na:na]
+	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:304) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642) ~[na:na]
+	at java.base/java.lang.Thread.run(Thread.java:1583) ~[na:na]
+
+2026-09-08T14:50:52.510+08:00 ERROR 35600 --- [ai-customer-service] [nio-8900-exec-1] o.a.c.c.C.[.[.[/].[dispatcherServlet]    : Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception
+
+java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+	at java.base/sun.nio.ch.SocketDispatcher.write0(Native Method) ~[na:na]
+	at java.base/sun.nio.ch.SocketDispatcher.write(SocketDispatcher.java:54) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.writeFromNativeBuffer(IOUtil.java:137) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:102) ~[na:na]
+	at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:58) ~[na:na]
+	at java.base/sun.nio.ch.SocketChannelImpl.write(SocketChannelImpl.java:542) ~[na:na]
+	at org.apache.tomcat.util.net.NioChannel.write(NioChannel.java:129) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.NioEndpoint$NioSocketWrapper.doWrite(NioEndpoint.java:1436) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.doWrite(SocketWrapperBase.java:748) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.flushBlocking(SocketWrapperBase.java:714) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.tomcat.util.net.SocketWrapperBase.flush(SocketWrapperBase.java:699) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11OutputBuffer$SocketOutputBuffer.flush(Http11OutputBuffer.java:574) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.filters.ChunkedOutputFilter.flush(ChunkedOutputFilter.java:132) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11OutputBuffer.flush(Http11OutputBuffer.java:216) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.http11.Http11Processor.flush(Http11Processor.java:1283) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.AbstractProcessor.action(AbstractProcessor.java:408) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.coyote.Response.action(Response.java:201) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.OutputBuffer.doFlush(OutputBuffer.java:298) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.OutputBuffer.flush(OutputBuffer.java:264) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.apache.catalina.connector.CoyoteOutputStream.flush(CoyoteOutputStream.java:130) ~[tomcat-embed-core-10.1.55.jar:10.1.55]
+	at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleServletOutputStream.flush(StandardServletAsyncWebRequest.java:415) ~[spring-web-6.2.19.jar:6.2.19]
+	at java.base/java.io.FilterOutputStream.flush(FilterOutputStream.java:155) ~[na:na]
+	at com.fasterxml.jackson.core.json.UTF8JsonGenerator.flush(UTF8JsonGenerator.java:1205) ~[jackson-core-2.21.4.jar:2.21.4]
+	at com.fasterxml.jackson.databind.ObjectWriter.writeValue(ObjectWriter.java:1063) ~[jackson-databind-2.21.4.jar:2.21.4]
+	at org.springframework.http.converter.json.AbstractJackson2HttpMessageConverter.writeInternal(AbstractJackson2HttpMessageConverter.java:485) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.http.converter.AbstractGenericHttpMessageConverter.writeInternal(AbstractGenericHttpMessageConverter.java:133) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.http.converter.AbstractHttpMessageConverter.write(AbstractHttpMessageConverter.java:234) ~[spring-web-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.sendInternal(ResponseBodyEmitterReturnValueHandler.java:315) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.send(ResponseBodyEmitterReturnValueHandler.java:302) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.sendInternal(ResponseBodyEmitter.java:256) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.send(ResponseBodyEmitter.java:243) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.SseEmitter.send(SseEmitter.java:130) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at com.example.robot.controller.RobotChatController.lambda$stream$0(RobotChatController.java:150) ~[classes/:na]
+	at reactor.core.publisher.FluxPeek$PeekSubscriber.onNext(FluxPeek.java:185) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxFilter$FilterSubscriber.tryOnNext(FluxFilter.java:142) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMapFuseable$MapFuseableConditionalSubscriber.tryOnNext(FluxMapFuseable.java:317) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandleFuseable$HandleFuseableConditionalSubscriber.tryOnNext(FluxHandleFuseable.java:562) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.runAsync(FluxPublishOn.java:1004) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.run(FluxPublishOn.java:1079) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:84) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:37) ~[reactor-core-3.7.19.jar:3.7.19]
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317) ~[na:na]
+	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:304) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642) ~[na:na]
+	at java.base/java.lang.Thread.run(Thread.java:1583) ~[na:na]
+
+2026-09-08T14:50:52.509+08:00 ERROR 35600 --- [ai-customer-service] [oundedElastic-3] reactor.core.publisher.Operators         : Operator called default onErrorDropped
+
+reactor.core.Exceptions$ErrorCallbackNotImplemented: java.lang.IllegalStateException: ResponseBodyEmitter has already completed
+Caused by: java.lang.IllegalStateException: ResponseBodyEmitter has already completed
+	at org.springframework.util.Assert.state(Assert.java:101) ~[spring-core-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.send(ResponseBodyEmitter.java:241) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at org.springframework.web.servlet.mvc.method.annotation.SseEmitter.send(SseEmitter.java:130) ~[spring-webmvc-6.2.19.jar:6.2.19]
+	at com.example.robot.controller.RobotChatController.sendDone(RobotChatController.java:184) ~[classes/:na]
+	at com.example.robot.controller.RobotChatController.lambda$stream$1(RobotChatController.java:158) ~[classes/:na]
+	at reactor.core.publisher.FluxPeek$PeekSubscriber.onError(FluxPeek.java:213) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeek$PeekSubscriber.onError(FluxPeek.java:222) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeek$PeekSubscriber.onNext(FluxPeek.java:194) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxFilter$FilterSubscriber.tryOnNext(FluxFilter.java:142) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMapFuseable$MapFuseableConditionalSubscriber.tryOnNext(FluxMapFuseable.java:317) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandleFuseable$HandleFuseableConditionalSubscriber.tryOnNext(FluxHandleFuseable.java:562) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxMap$MapConditionalSubscriber.tryOnNext(FluxMap.java:241) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:880) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxHandle$HandleConditionalSubscriber.tryOnNext(FluxHandle.java:398) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxContextWrite$ContextWriteSubscriber.tryOnNext(FluxContextWrite.java:113) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxDoFinally$DoFinallyConditionalSubscriber.tryOnNext(FluxDoFinally.java:172) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPeekFuseable$PeekFuseableConditionalSubscriber.tryOnNext(FluxPeekFuseable.java:530) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.runAsync(FluxPublishOn.java:1004) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.publisher.FluxPublishOn$PublishOnConditionalSubscriber.run(FluxPublishOn.java:1079) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:84) ~[reactor-core-3.7.19.jar:3.7.19]
+	at reactor.core.scheduler.WorkerTask.call(WorkerTask.java:37) ~[reactor-core-3.7.19.jar:3.7.19]
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317) ~[na:na]
+	at java.base/java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:304) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144) ~[na:na]
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642) ~[na:na]
+	at java.base/java.lang.Thread.run(Thread.java:1583) ~[na:na]
+	Suppressed: java.lang.IllegalStateException: client disconnected
+		at com.example.robot.controller.RobotChatController.lambda$stream$0(RobotChatController.java:152) ~[classes/:na]
+		at reactor.core.publisher.FluxPeek$PeekSubscriber.onNext(FluxPeek.java:185) ~[reactor-core-3.7.19.jar:3.7.19]
+		... 30 common frames omitted
+	Caused by: org.springframework.web.context.request.async.AsyncRequestNotUsableException: ServletOutputStream failed to flush: java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+		at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleHttpServletResponse.handleIOException(StandardServletAsyncWebRequest.java:346)
+		at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleServletOutputStream.flush(StandardServletAsyncWebRequest.java:418)
+		at java.base/java.io.FilterOutputStream.flush(FilterOutputStream.java:155)
+		at com.fasterxml.jackson.core.json.UTF8JsonGenerator.flush(UTF8JsonGenerator.java:1205)
+		at com.fasterxml.jackson.databind.ObjectWriter.writeValue(ObjectWriter.java:1063)
+		at org.springframework.http.converter.json.AbstractJackson2HttpMessageConverter.writeInternal(AbstractJackson2HttpMessageConverter.java:485)
+		at org.springframework.http.converter.AbstractGenericHttpMessageConverter.writeInternal(AbstractGenericHttpMessageConverter.java:133)
+		at org.springframework.http.converter.AbstractHttpMessageConverter.write(AbstractHttpMessageConverter.java:234)
+		at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.sendInternal(ResponseBodyEmitterReturnValueHandler.java:315)
+		at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitterReturnValueHandler$DefaultSseEmitterHandler.send(ResponseBodyEmitterReturnValueHandler.java:302)
+		at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.sendInternal(ResponseBodyEmitter.java:256)
+		at org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.send(ResponseBodyEmitter.java:243)
+		at org.springframework.web.servlet.mvc.method.annotation.SseEmitter.send(SseEmitter.java:130)
+		at com.example.robot.controller.RobotChatController.lambda$stream$0(RobotChatController.java:150)
+		... 31 common frames omitted
+	Caused by: org.apache.catalina.connector.ClientAbortException: java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+		at org.apache.catalina.connector.OutputBuffer.doFlush(OutputBuffer.java:302)
+		at org.apache.catalina.connector.OutputBuffer.flush(OutputBuffer.java:264)
+		at org.apache.catalina.connector.CoyoteOutputStream.flush(CoyoteOutputStream.java:130)
+		at org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleServletOutputStream.flush(StandardServletAsyncWebRequest.java:415)
+		... 43 common frames omitted
+	Caused by: java.io.IOException: 你的主机中的软件中止了一个已建立的连接。
+		at java.base/sun.nio.ch.SocketDispatcher.write0(Native Method)
+		at java.base/sun.nio.ch.SocketDispatcher.write(SocketDispatcher.java:54)
+		at java.base/sun.nio.ch.IOUtil.writeFromNativeBuffer(IOUtil.java:137)
+		at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:102)
+		at java.base/sun.nio.ch.IOUtil.write(IOUtil.java:58)
+		at java.base/sun.nio.ch.SocketChannelImpl.write(SocketChannelImpl.java:542)
+		at org.apache.tomcat.util.net.NioChannel.write(NioChannel.java:129)
+		at org.apache.tomcat.util.net.NioEndpoint$NioSocketWrapper.doWrite(NioEndpoint.java:1436)
+		at org.apache.tomcat.util.net.SocketWrapperBase.doWrite(SocketWrapperBase.java:748)
+		at org.apache.tomcat.util.net.SocketWrapperBase.flushBlocking(SocketWrapperBase.java:714)
+		at org.apache.tomcat.util.net.SocketWrapperBase.flush(SocketWrapperBase.java:699)
+		at org.apache.coyote.http11.Http11OutputBuffer$SocketOutputBuffer.flush(Http11OutputBuffer.java:574)
+		at org.apache.coyote.http11.filters.ChunkedOutputFilter.flush(ChunkedOutputFilter.java:132)
+		at org.apache.coyote.http11.Http11OutputBuffer.flush(Http11OutputBuffer.java:216)
+		at org.apache.coyote.http11.Http11Processor.flush(Http11Processor.java:1283)
+		at org.apache.coyote.AbstractProcessor.action(AbstractProcessor.java:408)
+		at org.apache.coyote.Response.action(Response.java:201)
+		at org.apache.catalina.connector.OutputBuffer.doFlush(OutputBuffer.java:298)
+		... 46 common frames omitted
+
+2026-09-08T14:51:07.437+08:00  INFO 35600 --- [ai-customer-service] [nio-8900-exec-2] com.example.robot.service.KbService      : [kb] ingest doc id=31 title=月饼礼盒退货新规 source=manual ref=null chunks=1
+2026-09-08T14:51:07.479+08:00  INFO 35600 --- [ai-customer-service] [nio-8900-exec-3] c.e.r.controller.RobotChatController     : [chat] 命中 1 条资料, topScore=0.8030588626861572
+2026-09-08T14:51:19.049+08:00  INFO 35600 --- [ai-customer-service] [nio-8900-exec-4] c.e.r.controller.RobotChatController     : [chat] 命中 1 条资料, topScore=0.8030588626861572
+2026-09-08T14:51:20.707+08:00  INFO 35600 --- [ai-customer-service] [nio-8900-exec-5] com.example.robot.service.KbService      : [kb] remove doc id=31
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  56:11 min
+[INFO] Finished at: 2026-09-08T15:41:32+08:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.springframework.boot:spring-boot-maven-plugin:3.5.15:run (default-cli) on project ai-customer-service: Process terminated with exit code: 1 -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoExecutionException

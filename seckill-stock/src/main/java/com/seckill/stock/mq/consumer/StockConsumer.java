@@ -6,12 +6,16 @@ import com.seckill.common.constant.RocketMqConstant;
 import com.seckill.common.exception.ServiceException;
 import com.seckill.common.util.RedisUtil;
 import com.seckill.common.util.RedissonUtil;
+import com.seckill.stock.buffer.ProductMessageHotKeyBuffer;
 import com.seckill.stock.mapper.StockMapper;
 import com.seckill.stock.service.StockService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.client.consumer.DefaultMQPushConsumer;
 import org.apache.rocketmq.client.consumer.listener.ConsumeConcurrentlyStatus;
 import org.apache.rocketmq.client.consumer.listener.MessageListenerConcurrently;
+import org.apache.rocketmq.client.producer.DefaultMQProducer;
+import org.apache.rocketmq.client.producer.SendCallback;
+import org.apache.rocketmq.client.producer.SendResult;
 import org.apache.rocketmq.common.message.MessageExt;
 import org.apache.rocketmq.spring.autoconfigure.RocketMQProperties;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
@@ -21,6 +25,7 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +34,9 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.Executors;
+
+import static com.seckill.common.constant.RocketMqConstant.STOCK_DLQ_TOPIC;
+
 /**
  * @author 杨
  * @version 1.0
@@ -55,6 +63,14 @@ public class StockConsumer implements SmartLifecycle {
 
     @Resource
     private RocketMQProperties rocketMQProperties;
+
+    /**
+     * 商品消息热点缓冲器。纯观测用途：只统计消息量、识别热点商品。
+     * 不参与扣减决策，也不改变下面监听器「入队 → 每 50ms 聚合落库」的既有流程。
+     */
+    @Resource
+    private ProductMessageHotKeyBuffer hotKeyBuffer;
+
     // 运行状态
     private volatile boolean running = false;
     // RocketMq消息队列
@@ -95,6 +111,11 @@ public class StockConsumer implements SmartLifecycle {
     @Override
     public void stop() {
         if (running) {
+            //先关闭消费者
+            if (consumer != null) {
+                consumer.shutdown();
+                log.info("消费者已关闭，不再接收新消息");
+            }
             // 先停止定时任务
             flushExecutor.shutdown();
             try {
@@ -112,9 +133,7 @@ public class StockConsumer implements SmartLifecycle {
                 flushBuffer();
             }
 
-            if (consumer != null) {
-                consumer.shutdown();
-            }
+
             running = false;
             log.info("StockConsumer stopped.");
         }
@@ -150,7 +169,7 @@ public class StockConsumer implements SmartLifecycle {
         consumer.setConsumeThreadMax(4);  // 4个线程
         consumer.setConsumeThreadMin(4);
 
-        // 拉取间隔保持0ms，从本地队列拉取消息消费
+        // 拉取间隔保持1ms，从本地队列拉取消息消费
         consumer.setPullInterval(1);
 
         // 设置本地队列缓存大小（默认1000），填满后暂停拉取，等待消费
@@ -169,6 +188,10 @@ public class StockConsumer implements SmartLifecycle {
                     log.warn("购物车库存消息误入秒杀 Topic，已忽略 orderNo={}", msgMap.get("orderNo"));
                     continue;
                 }
+                // 热点观测：productId 此刻刚解析出来，记一笔。
+                // 传原始值而不是 toLong(...) 的结果：解析失败时观测层自己吞掉，
+                // 绝不在这里抛异常，免得把「脏字段」的失败点提前到监听器里（那会改变重投行为）。
+                hotKeyBuffer.recordMessage(msgMap.get("productId"));
                 Map<String, Object> map=new HashMap<>();
                 map.put("productId", msgMap.get("productId"));
                 map.put("num", msgMap.get("num"));
@@ -230,6 +253,8 @@ public class StockConsumer implements SmartLifecycle {
 
                 if (orderNo == null || productId == null || count == null) {
                     log.warn("消息字段缺失，跳过: {}", msgMap);
+                    //发送消息到死信队列
+                    sendToDlqAsync(msgMap);
                     //加入死信队列
                     redisUtil.leftPush(RedisConstant.DELAY_QUEUE, msg);
                     //删除队列元素
@@ -283,7 +308,31 @@ public class StockConsumer implements SmartLifecycle {
             log.error("发送订单创建成功通知失败", e);
         }
     }
+    /**
+     * 使用 RocketMQTemplate 异步发送消息到RocketDLQ主题，不阻塞主线程
+     */
+    private void sendToDlqAsync(Map<String, Object> msgMap) {
+        try {
+            // destination格式: topic:tag
+            String destination = RocketMqConstant.STOCK_DLQ_TOPIC + ":*";
+            // 直接传对象，template自动序列化（你也可以手动JSON字符串）
+            rocketMQTemplate.asyncSend(destination, msgMap, new SendCallback() {
+                @Override
+                public void onSuccess(SendResult sendResult) {
+                    log.info("【RocketMQTemplate】异步发送DLQ消息成功, orderNo={}, msgId={}",
+                        msgMap.get("orderNo"), sendResult.getMsgId());
+                }
 
+                @Override
+                public void onException(Throwable e) {
+                    log.error("【RocketMQTemplate】异步发送DLQ消息失败！orderNo={}, msg={}", msgMap.get("orderNo"), msgMap, e);
+                    // 告警：投递DLQ失败，消息丢失，人工兜底
+                }
+            });
+        } catch (Exception e) {
+            log.error("构建DLQ消息异常, msg={}", msgMap, e);
+        }
+    }
     private Long toLong(Object o) {
         if (o == null) {
             return null;

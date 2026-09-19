@@ -1,12 +1,17 @@
 package com.example.robot.service;
 
-import com.example.robot.config.RobotProperties;
+import com.example.robot.config.RuntimeConfig;
+import com.example.robot.ms.FeignResp;
+import com.example.robot.ms.ProductClient;
+import com.example.robot.ms.ProductDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.Filter;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -23,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * 知识库业务层(D2)。
@@ -53,12 +59,15 @@ public class KbService {
 
     private final JdbcTemplate jdbc;
     private final VectorStore vectorStore;
-    private final RobotProperties props;
+    private final ProductClient productClient;
+    private final RuntimeConfig runtimeConfig;
 
-    public KbService(JdbcTemplate jdbc, VectorStore vectorStore, RobotProperties props) {
+    public KbService(JdbcTemplate jdbc, VectorStore vectorStore, ProductClient productClient,
+                     RuntimeConfig runtimeConfig) {
         this.jdbc = jdbc;
         this.vectorStore = vectorStore;
-        this.props = props;
+        this.productClient = productClient;
+        this.runtimeConfig = runtimeConfig;
     }
 
     // ------------------------------------------------------------------
@@ -129,6 +138,13 @@ public class KbService {
      * 向量删除失败视为数据不一致(会残留可被检索的过期片段),故抛出异常让调用方知晓。
      */
     public void remove(long docId) {
+        deleteVectors(docId);
+        jdbc.update("DELETE FROM ai_knowledge_doc WHERE id = ?", docId);
+        log.info("[kb] remove doc id={}", docId);
+    }
+
+    /** 只删向量、保留 MySQL 行(重建索引时先清后写,保证不重复)。 */
+    private void deleteVectors(long docId) {
         try {
             vectorStore.delete(new Filter.Expression(
                     Filter.ExpressionType.EQ,
@@ -138,8 +154,6 @@ public class KbService {
             log.warn("[kb] 删除向量失败 docId={} : {}", docId, e.toString());
             // 继续删行,避免管理端残留;过期片段问题交由 removeBySource/重同步兜底
         }
-        jdbc.update("DELETE FROM ai_knowledge_doc WHERE id = ?", docId);
-        log.info("[kb] remove doc id={}", docId);
     }
 
     /**
@@ -158,22 +172,130 @@ public class KbService {
     }
 
     // ------------------------------------------------------------------
+    // 索引自愈 / 重建
+    // ------------------------------------------------------------------
+
+    /**
+     * 用 MySQL 里的文档原文重建向量索引(替换式,可重复执行)。
+     *
+     * <p>为什么需要它:向量库(Chroma)和文档源(MySQL)是两套存储,任何一边丢了都会出现
+     * 「文档明明在、检索却永远 0 命中」的静默故障——客服会一路答"没有查到依据说明",
+     * 而不是报错。这条路径就是从文档源把索引重新长回来。</p>
+     *
+     * @return 成功重建的文档数
+     */
+    public int reindexFromDb() {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT id, title, source_type, ref_id, content FROM ai_knowledge_doc "
+                        + "WHERE status = 'active' AND content IS NOT NULL AND content <> '' ORDER BY id");
+        int ok = 0;
+        for (Map<String, Object> row : rows) {
+            long docId = ((Number) row.get("id")).longValue();
+            String title = str(row.get("title"));
+            String sourceType = str(row.get("source_type"));
+            Object refIdRaw = row.get("ref_id");
+            Long refId = refIdRaw == null ? null : ((Number) refIdRaw).longValue();
+            String content = str(row.get("content"));
+            try {
+                List<String> chunks = KbChunking.chunk(content);
+                if (chunks.isEmpty()) {
+                    continue;
+                }
+                deleteVectors(docId);
+                addChunkVectors(docId, title, sourceType, refId, chunks);
+                jdbc.update("UPDATE ai_knowledge_doc SET chunk_count = ? WHERE id = ?", chunks.size(), docId);
+                ok++;
+            } catch (Exception e) {
+                log.warn("[kb] 重建向量失败 docId={} title={} : {}", docId, title, e.toString());
+            }
+        }
+        log.info("[kb] reindexFromDb 完成,重建 {}/{} 篇", ok, rows.size());
+        return ok;
+    }
+
+    /**
+     * 启动自愈:向量库探不到内容(容器重建/卷挂错导致向量丢失)而 MySQL 里还有文档时,自动重建索引。
+     *
+     * <p>探活直接用注入的 {@link VectorStore} 发一次查询,不去比对 Chroma 的 tenant/database/
+     * collection 名 —— 那些名字由 Spring AI 的自动装配决定(实测 1.1.8 默认落在
+     * {@code SpringAiTenant/SpringAiDatabase},而不是 {@code default_tenant/default_database}),
+     * 自己拼一份副本去查只会查错地方,把"库好好的"误判成"库没了"。走 VectorStore 则永远和
+     * 读写路径一致。</p>
+     *
+     * <p>放在 ApplicationReadyEvent + 后台线程:自愈失败绝不能拖住服务启动,更不能让客服不可用。</p>
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void ensureIndexedOnStartup() {
+        CompletableFuture.runAsync(() -> {
+            try {
+                int docs = countDocs();
+                if (docs == 0) {
+                    log.info("[kb] MySQL 里没有知识文档,跳过向量索引自愈");
+                    return;
+                }
+                if (vectorIndexAlive()) {
+                    log.info("[kb] 向量索引正常(MySQL {} 篇文档),无需重建", docs);
+                    return;
+                }
+                log.warn("[kb] 向量库探不到任何内容,而 MySQL 里有 {} 篇文档 → 自动重建向量索引。"
+                        + "常见原因:Chroma 容器被重建、或 docker-compose.chroma.yml 的卷没挂在 /data", docs);
+                int rebuilt = reindexFromDb();
+                log.info("[kb] 启动自愈完成:重建 {} 篇,知识问答已恢复", rebuilt);
+            } catch (Exception e) {
+                log.error("[kb] 启动索引自愈失败(不影响服务可用,可在后台点「重建向量」): {}", e.toString(), e);
+            }
+        });
+    }
+
+    /** 检索探活的固定问句:只为确认库里还有东西,内容不重要。 */
+    private static final String VECTOR_PROBE_QUERY = "退换货";
+
+    /**
+     * 向量库是否还有可用内容。阈值传 0 表示不过滤相似度 —— 只要库里有向量,探针就必然命中;
+     * 只有"库空/collection 不存在/连不上"这三种情况才会返回 false(后两者按异常处理)。
+     */
+    private boolean vectorIndexAlive() {
+        try {
+            List<Document> hits = vectorStore.similaritySearch(SearchRequest.builder()
+                    .query(VECTOR_PROBE_QUERY)
+                    .topK(1)
+                    .similarityThreshold(0.0)
+                    .build());
+            return hits != null && !hits.isEmpty();
+        } catch (Exception e) {
+            log.warn("[kb] 向量库探活失败(按『库不可用』处理): {}", e.toString());
+            return false;
+        }
+    }
+
+    /** MySQL 中「有正文的 active 文档」数(重建前后对账用)。 */
+    public int countDocs() {
+        Integer n = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM ai_knowledge_doc WHERE status = 'active' AND content IS NOT NULL AND content <> ''",
+                Integer.class);
+        return n == null ? 0 : n;
+    }
+
+    // ------------------------------------------------------------------
     // 检索
     // ------------------------------------------------------------------
 
-    /** 检索命中块(已按 robot.rag.min-score 过滤),未命中返回空列表。 */
+    /** 检索命中块(已按相似的阈值过滤),未命中返回空列表。阈值取运行时配置,后台改完当轮生效。 */
     public List<RetrievedChunk> retrieve(String question) {
         if (question == null || question.isBlank()) {
             return Collections.emptyList();
         }
-        RobotProperties.Rag rag = props.getRag();
         SearchRequest req = SearchRequest.builder()
                 .query(question.trim())
-                .topK(rag.getTopK())
-                .similarityThreshold(rag.getMinScore())
+                .topK(runtimeConfig.ragTopK())
+                .similarityThreshold(runtimeConfig.ragMinScore())
                 .build();
         List<Document> hits = vectorStore.similaritySearch(req);
         if (hits == null || hits.isEmpty()) {
+            // 0 命中最常见的原因不是"知识库没有这条",而是向量库空了(容器重建丢卷)。
+            // 打一条日志把排查方向直接钉死,别让人对着 prompt 猜半天。
+            log.info("[kb] 检索 0 命中 query={} (topK={} threshold={});若持续如此请先确认向量库非空",
+                    question.trim(), runtimeConfig.ragTopK(), runtimeConfig.ragMinScore());
             return Collections.emptyList();
         }
         List<RetrievedChunk> out = new ArrayList<>(hits.size());
@@ -215,43 +337,50 @@ public class KbService {
         return n;
     }
 
-    /** 将 product 表商品全量同步为知识文档(替换式,可重复执行)。 */
+    /** 将商品全量同步为知识文档(替换式,可重复执行)。A2:商品数据经商品微服务获取,不再直连 product 表。 */
     public int syncProducts() {
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT id, product_name, brand, price, seckill_price, description "
-                        + "FROM product WHERE STATUS = 1 ORDER BY id");
+        List<ProductDto> rows;
+        try {
+            FeignResp<List<ProductDto>> resp = productClient.allOnShelf();
+            rows = (resp != null && resp.ok()) ? resp.data() : null;
+        } catch (Exception e) {
+            log.warn("[kb] syncProducts 商品服务调用失败,本次跳过(不清空旧文档): {}", e.toString());
+            return 0;
+        }
+        if (rows == null || rows.isEmpty()) {
+            log.warn("[kb] syncProducts 商品服务返回空列表,跳过同步");
+            return 0;
+        }
         removeBySource(SOURCE_PRODUCT);
         int n = 0;
-        for (Map<String, Object> r : rows) {
-            long productId = ((Number) r.get("id")).longValue();
-            String name = String.valueOf(r.get("product_name"));
-            String title = "【商品】" + name;
+        for (ProductDto p : rows) {
+            if (p.productName() == null) {
+                continue;
+            }
             try {
-                ingest(title, SOURCE_PRODUCT, productId, buildProductContent(r));
+                ingest("【商品】" + p.productName(), SOURCE_PRODUCT, p.id(), buildProductContent(p));
                 n++;
             } catch (Exception e) {
-                log.warn("[kb] 商品同步失败 productId={} : {}", productId, e.toString());
+                log.warn("[kb] 商品同步失败 productId={} : {}", p.id(), e.toString());
             }
         }
         log.info("[kb] syncProducts 完成, 商品数={}", n);
         return n;
     }
 
-    private String buildProductContent(Map<String, Object> r) {
+    private String buildProductContent(ProductDto p) {
         StringBuilder sb = new StringBuilder();
-        sb.append("商品名称：").append(r.get("product_name")).append('\n');
-        String brand = r.get("brand") == null ? "" : String.valueOf(r.get("brand"));
-        if (!brand.isBlank()) {
-            sb.append("品牌：").append(brand).append('\n');
+        sb.append("商品名称：").append(p.productName()).append('\n');
+        if (p.brand() != null && !p.brand().isBlank()) {
+            sb.append("品牌：").append(p.brand()).append('\n');
         }
-        sb.append("售价：").append(r.get("price")).append(" 元");
-        Object sp = r.get("seckill_price");
-        if (sp != null && ((Number) sp).doubleValue() > 0) {
-            sb.append("；秒杀价：").append(sp).append(" 元");
+        sb.append("售价：").append(p.price()).append(" 元");
+        if (p.seckillPrice() != null && p.seckillPrice().signum() > 0) {
+            sb.append("；秒杀价：").append(p.seckillPrice()).append(" 元");
         }
         sb.append('\n');
-        if (r.get("description") != null && !String.valueOf(r.get("description")).isBlank()) {
-            sb.append("商品介绍：").append(String.valueOf(r.get("description")).trim()).append('\n');
+        if (p.description() != null && !p.description().isBlank()) {
+            sb.append("商品介绍：").append(p.description().trim()).append('\n');
         }
         return sb.toString();
     }

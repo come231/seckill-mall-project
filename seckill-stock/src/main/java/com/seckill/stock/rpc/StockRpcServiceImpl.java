@@ -6,6 +6,8 @@ import com.seckill.rpc.api.stock.StockRpcService;
 import lombok.RequiredArgsConstructor;
 import org.apache.dubbo.config.annotation.DubboService;
 
+import java.util.Map;
+
 @DubboService
 @RequiredArgsConstructor
 public class StockRpcServiceImpl implements StockRpcService {
@@ -28,6 +30,15 @@ public class StockRpcServiceImpl implements StockRpcService {
     public Result returnStock(Long productId, Integer num) {
         stockService.returnStock(productId, num);
         stockService.returnStockToRedis(productId, num);
-        return Result.success("库存归还成功");
+        return Result.success("redis/mysql库存归还成功");
     }
+
+    @Override
+    public Result returnRedisStock(Map<Long,Integer> products) {
+        for(Map.Entry<Long,Integer> product:products.entrySet()){
+            stockService.returnStockToRedis(product.getKey(), product.getValue());
+        }
+        return Result.success("redis库存归还成功");
+    }
+
 }

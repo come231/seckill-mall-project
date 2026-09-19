@@ -5,6 +5,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.seckill.common.constant.RocketMqConstant;
 import com.seckill.common.exception.ServiceException;
+import com.seckill.stock.buffer.ProductMessageHotKeyBuffer;
 import com.seckill.stock.service.StockService;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -32,6 +33,12 @@ public class CartStockConsumer implements RocketMQListener<MessageExt> {
     private StockService stockService;
     @Resource
     private RocketMQTemplate rocketMQTemplate;
+    /**
+     * 商品消息热点缓冲器。纯观测用途：只统计消息量、识别热点商品，
+     * 不参与扣减决策，也不改变下面 processCartStockDeductBatch 的整单事务语义。
+     */
+    @Resource
+    private ProductMessageHotKeyBuffer hotKeyBuffer;
 
     @Override
     public void onMessage(MessageExt messageExt) {
@@ -61,6 +68,10 @@ public class CartStockConsumer implements RocketMQListener<MessageExt> {
                 Map<String, Object> line = items.get(i);
                 sum+=toInt(line.get("num"));
                 log.info("  商品行 {}/{} productId={} num={}", i + 1, items.size(), line.get("productId"), line.get("num"));
+                // 热点观测：购物车是一条消息带多个商品行，按行各记一笔。
+                // 只记账，不参与扣减，也不影响下面那个「整单同一事务」的处理。
+                // 传原始值，不用 toLong(...)：脏字段由观测层自己吞掉，不在处理路径上抛异常
+                hotKeyBuffer.recordMessage(line.get("productId"));
             }
             try {
                 stockService.processCartStockDeductBatch(orderNo, userId, items);

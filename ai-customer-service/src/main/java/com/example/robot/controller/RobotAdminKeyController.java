@@ -52,6 +52,17 @@ public class RobotAdminKeyController {
         return Result.ok(keyService.activeSummary());
     }
 
+    /**
+     * 引导密钥的配置摘要(免鉴权,只回"配没配"和打码提示,不含明文)。
+     *
+     * <p>故意开放:后台管理员在"到底该输哪把密钥"这件事上完全没有线索时,
+     * 连求助都无从下手。这里只泄露"存在性"和首尾几位,换来的是可自助排查。</p>
+     */
+    @GetMapping("/config")
+    public Result<?> config() {
+        return Result.ok(keyService.publicConfig());
+    }
+
     public record GenReq(Integer expireHours, String remark) {
     }
 }

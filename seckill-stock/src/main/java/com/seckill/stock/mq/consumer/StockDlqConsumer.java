@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.apache.rocketmq.common.message.MessageExt;
 import org.apache.rocketmq.spring.annotation.RocketMQMessageListener;
 import org.apache.rocketmq.spring.core.RocketMQListener;
@@ -30,7 +31,6 @@ public class StockDlqConsumer implements RocketMQListener<MessageExt> {
 
     @DubboReference
     private OrderRpcService orderRpcService;
-
     @Resource
     private StringRedisTemplate stringRedisTemplate;
 

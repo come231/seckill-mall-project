@@ -22,6 +22,8 @@
     <properties>
         <java.version>21</java.version>
         <spring-ai.version>1.1.8</spring-ai.version>
+        <!-- Feign 调用商城微服务:本地仓库最高 SC2024(Boot3.4 官方配对),此处 Boot3.5 属非官方配对,以能编译能跑为准 -->
+        <spring-cloud.version>2024.0.0</spring-cloud.version>
     </properties>
 
     <dependencyManagement>
@@ -34,6 +36,14 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+            <!-- Spring Cloud BOM(仅用于 openfeign 管理,引入其它 starter 需谨慎) -->
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -42,6 +52,26 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
+
+        <!--
+          最小监控演示：/actuator/prometheus（版本由 Boot parent 管理，勿手写）。
+
+          这两个依赖的作用远不止「暴露一个端点」：Spring AI 1.1.8 的 observation 自动装配
+          （spring-ai-autoconfigure-model-chat-observation / -embedding-observation /
+          -vector-store-observation）本来就已在 classpath 上（openai 与 chroma 两个 starter
+          各自传递依赖进来的），它们只等一个 ObservationRegistry 就生效。
+          actuator 正是带来 ObservationRegistry 的那个——所以 gen_ai.* 系列指标是「白送」的，
+          不需要写任何埋点代码。反过来说：**把这个依赖摘掉，AI 指标会全部消失**。
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+
         <!-- 数据库:直连 seckill_cloud 会话/知识/业务查询 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -76,9 +106,49 @@
             <artifactId>lombok</artifactId>
             <optional>true</optional>
         </dependency>
+
+        <!-- Feign:客服工具经 HTTP 调商城微服务 internal 端点(url 直连,不接服务发现) -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+        <!-- 分词:记忆上下文按 token 预算裁剪(而不是固定 N 条),CL100K_BASE 计数 -->
+        <dependency>
+            <groupId>com.knuddels</groupId>
+            <artifactId>jtokkit</artifactId>
+            <version>1.1.0</version>
+        </dependency>
+
+        <!--
+          验签商城 JWT(客服要查「本账户订单」,身份来自前端带来的商城 access token)。
+          版本必须写死:Boot 3.5.15 的 BOM 不管 jjwt,本工程又自带 parent(继承不到根 pom 的
+          dependencyManagement),不写版本会直接构建失败。0.11.5 与 seckill-common 保持一致。
+          三个 artifact 一个都不能少:只有 api 能编译通过,但运行到 parseClaimsJws 才报
+          「Unable to discover any implementations of Deserializer」。
+        -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>0.11.5</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>0.11.5</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>0.11.5</version>
+            <scope>runtime</scope>
+        </dependency>
     </dependencies>
 
     <build>
+
+
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
@@ -91,6 +161,10 @@
                         </exclude>
                     </excludes>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
             </plugin>
         </plugins>
     </build>

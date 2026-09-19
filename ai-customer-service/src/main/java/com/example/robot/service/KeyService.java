@@ -1,6 +1,7 @@
 package com.example.robot.service;
 
 import com.example.robot.config.RobotProperties;
+import com.example.robot.config.RuntimeConfig;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -64,6 +65,34 @@ public class KeyService {
                         + "AND (expire_time IS NULL OR expire_time > NOW())",
                 Integer.class, sha256(raw.trim()));
         return n != null && n > 0;
+    }
+
+    /**
+     * 该明文钥是否命中过库里的历史记录(即:确实签发过,但现在已作废或已过期)。
+     * 只用于把 401 的提示说清楚,不参与鉴权判定。
+     */
+    public boolean isRevokedOrExpired(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return false;
+        }
+        Integer n = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM ai_admin_key WHERE key_hash = ?", Integer.class, sha256(raw.trim()));
+        return n != null && n > 0;
+    }
+
+    /**
+     * 可对外的密钥配置摘要(不含任何明文密钥)。
+     * 供后台在"要不要输引导密钥"这件事上给出明确指引——原来只能靠猜。
+     */
+    public Map<String, Object> publicConfig() {
+        boolean configured = props.getMasterKey() != null && !props.getMasterKey().isBlank();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("masterKeyConfigured", configured);
+        // 打码提示:让管理员能认出自己手上那把是不是引导密钥,又不至于把明文暴露在接口里
+        out.put("masterKeyHint", configured ? RuntimeConfig.mask(props.getMasterKey()) : null);
+        out.put("masterKeySource", "local-keys.properties → robot.master-key");
+        out.put("keyDefaultExpireHours", props.getKeyDefaultExpireHours());
+        return out;
     }
 
     /**

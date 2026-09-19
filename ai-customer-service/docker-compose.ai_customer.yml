@@ -1,0 +1,114 @@
+# 将ai-customer-service项目进行打包
+# 整合版本，，包含本地应用，Chroma，prometheus，grafana
+# 规范所属分组名称
+name: ai-customer-service
+
+# 核心配置
+services:
+    # ai-customer-service
+    ai-customer-service:
+        # 【规范】build上下文限定到业务目录，不把整个deploy作为上下文。只是需要进行本地代码构建使用
+        build:
+            # 构建上下文，只读取这个目录
+            context: ./ai-customer-service
+            # 代表 Dockerfile 文件就在 `./ai-customer-service/` 目录下。如果 Dockerfile 放在别的路径，需要写完整相对路径，
+            dockerfile: Dockerfile
+        # 【规范】镜像tag命名，本地开发使用dev标签
+        image: ai-customer-service:dev
+        # 规范：容器名称
+        container_name: mall-ai-customer-service
+        ports:
+            -   "8900:8900" # 宿主机端口：容器内端口
+        # ========= environment：注入容器内的环境变量 =========
+        environment: # 格式：KEY=VALUE，容器启动后，程序可读取这些环境变量，覆盖配置文件
+            - SPRING_PROFILES_ACTIVE=prod
+              # ✅ compose内置DNS：同网络下，服务名chroma就是域名，直接访问chroma容器内部端口8000，不用宿主机IP
+            - CHROMA_URL=http://chroma:8000
+        # ========= restart：容器重启策略 =========
+        restart: unless-stopped
+        # 可选值：
+        # always：总是自动重启（哪怕手动stop，重启docker还会拉起）
+        # on-failure：仅程序异常退出(非0退出码)才重启
+        # unless-stopped：除非手动停止容器，否则docker重启就自动拉起（生产最常用）
+        # "no"：不自动重启（默认）
+        # ========= volumes：挂载（容器运行时数据持久化）=========
+        volumes:
+            # 业务日志：宿主机 ./ai-customer-ser/logs 映射容器内日志目录
+            - ./ai-customer-service/logs:/app/logs
+            # 上传文件/知识库文件（AI客服场景重点）
+            - ./ai-customer-service/files:/app/files
+        # 限制容器CPU、内存，防止服务把服务器资源吃光
+        deploy:
+            resources:
+                limits:
+                    cpus: '1'
+                    memory: 1G
+
+    # Chroma 向量库
+    chroma:
+        image: chromadb/chroma:1.0.0
+        container_name: mall-ai-chroma
+        ports:
+            - "8002:8000"
+        volumes:
+            - ai-chroma-data:/data
+        restart: unless-stopped
+
+    # Prometheus
+    prometheus:
+        image: prom/prometheus:v2.45.0
+        container_name: mall-ai-prometheus
+        ports:
+            - "9091:9090"
+        volumes:
+            - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+            - ./monitoring/rules:/etc/prometheus/rules:ro
+            - ai-prometheus-data:/prometheus
+        command:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --web.enable-lifecycle
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
+        restart: unless-stopped
+        healthcheck:
+            test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9090/-/healthy"]
+            interval: 10s
+            timeout: 5s
+            retries: 3
+
+    # Grafana
+    grafana:
+        image: grafana/grafana:10.1.0
+        container_name: mall-ai-grafana
+        ports:
+            - "3001:3000"
+        environment:
+            GF_SECURITY_ADMIN_USER: admin
+            GF_SECURITY_ADMIN_PASSWORD: admin
+            GF_USERS_ALLOW_SIGN_UP: "false"
+            GF_AUTH_ANONYMOUS_ENABLED: "false"
+            GF_USERS_DEFAULT_LANGUAGE: zh-Hans
+        volumes:
+            - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+            - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+            - ai-grafana-data:/var/lib/grafana
+        depends_on:
+            prometheus:
+                condition: service_healthy
+        restart: unless-stopped
+
+
+# ========= 顶层volumes：声明命名卷（全局） =========
+volumes:
+    ai-customer-service-data:
+        name: ai-customer-service-data
+        # name：强制指定卷的名字。不写name，compose会自动生成「项目名_ai-chroma-data」
+        # 好处：更换yml所在目录、修改compose项目名，卷不变，向量库数据不会丢失
+    ai-chroma-data:
+        name: ai-chroma-data
+    ai-prometheus-data:
+        name: ai-prometheus-data
+    ai-grafana-data:
+        name: ai-grafana-data
+

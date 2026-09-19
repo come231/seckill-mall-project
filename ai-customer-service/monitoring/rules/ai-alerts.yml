@@ -1,0 +1,211 @@
+# 智能客服 AI 指标告警规则
+#
+# 写在注释里的「为什么是这个阈值」比阈值本身重要:答辩/面试被问到「你怎么定的」时,
+# 能答出「实测单轮输入 4300 token,所以 8000 就是 2 倍异常」比答「我随便填的」强得多。
+# 下面所有阈值后面都跟着实测依据(2026-09-15 在本机 8900 上真跑出来的数)。
+#
+# ⚠ 三个实测踩过的坑,写 PromQL 前先看这三条:
+#
+#   1) error 标签的取值:Micrometer 的 DefaultMeterObservationHandler 在**没有异常**时把
+#      error 打成字符串常量 "none",有异常时打**异常类名**(如 TimeoutException)。
+#      所以「成功」是 error="none","失败"是 error!="none"。
+#      别写 error=""(永远匹配不到),也别因为看到 error="none" 就以为真出错了。
+#
+#   2) gen_ai.client.operation 这个名字是 **chat 和 ONNX embedding 共用的**:
+#      chat   → gen_ai_operation_name="chat",    gen_ai_system="openai"
+#      embedding → gen_ai_operation_name="embedding", gen_ai_system="onnx"
+#      embedding 只要几十毫秒,不做 gen_ai_operation_name 过滤会把 LLM 的 P95 稀释掉。
+#
+#   3) 同一轮用户对话会产生**不止一条** chat 序列:
+#      gen_ai_response_model="deepseek-flash" → 出最终答案的那次调用
+#      gen_ai_response_model="none"          → 模型决定「去调工具」的那一轮(还没产出最终模型名)
+#      所以任何表达式都**不要**按 gen_ai_response_model 分组或过滤,否则工具轮次会被漏掉。
+#      同理,「调用次数 == 轮次数」不成立(一轮 1~2 次),算成本请用 token 而不是次数×常数。
+
+groups:
+  - name: ai-customer-service
+    rules:
+
+      # ---- 可用性 ----
+      - alert: AiCustomerServiceDown
+        # up==0 表示 Prometheus 抓不到这个 target:进程挂了、端口没起、或网络不通
+        expr: up{job="ai-customer-service"} == 0
+        # 1m:一个抓取周期(15s)内的抖动不报,连续 4 次抓不到才算真挂了
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "AI 客服服务不可达({{ $labels.instance }})"
+          description: "Prometheus 连续 1 分钟抓不到 /actuator/prometheus。先确认进程还在不在,再看 run.log。"
+          # 排查提示:看 lastError 能一句话定性——"connection refused"=应用没起(网络是通的),
+          # "context deadline exceeded"/"i/o timeout"=网络或防火墙把 Docker→宿主机这条路拦了。
+
+      # ---- 模型调用 ----
+      - alert: AiLlmHighErrorRate
+        # 失败数 / 总数。
+        # 注:分母为 0(完全没流量)时整个表达式是 NaN,NaN > 0.1 本身即为 false,不会误报,
+        #    所以**不需要**再补 `and sum(...) > 0` 之类的守卫——那是死代码(失败数必然是总数的子集)。
+        expr: |
+          (
+            sum(rate(gen_ai_client_operation_seconds_count{job="ai-customer-service",gen_ai_operation_name="chat",error!="none"}[5m]))
+            /
+            sum(rate(gen_ai_client_operation_seconds_count{job="ai-customer-service",gen_ai_operation_name="chat"}[5m]))
+          ) > 0.1
+        # 5m:错误率是滑动窗口统计,太短会因为单次失败就冲高
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "模型调用错误率 > 10%"
+          description: "当前 {{ $value | humanizePercentage }}。10% 以上基本只有三种原因:API key 失效/欠费、base-url 配错、上游限流。看 error 标签的异常类名能直接区分——AuthenticationException=key 问题,TimeoutException=网络/限流。"
+      # 阈值理由:LLM 调用偶发超时和限流是常态,1%~2% 的抖动不该半夜叫醒人;
+      # 超过 10% 才说明是真故障而不是噪声。
+
+      - alert: AiLlmSlowP95
+        # 必须开 management.metrics.distribution.percentiles-histogram.gen_ai.client.operation=true,
+        # 否则没有 _bucket 序列,histogram_quantile 查不出东西、这条规则永远不触发。
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(gen_ai_client_operation_seconds_bucket{job="ai-customer-service",gen_ai_operation_name="chat"}[5m]))
+          ) > 10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "模型调用 P95 延迟 > 10s"
+          description: "当前 P95 = {{ $value }}s。实测 DeepSeek 一轮 4~6s(含一次工具调用),10s 已经是用户能明确感知到「客服不说话」的量级。用 P95 不用平均值——平均值会被大量快请求稀释,掩盖长尾。"
+      # 阈值理由:实测单轮 4.6s / 5.9s,10s 留了约 2 倍余量;SseEmitter 上限是 120s,再往上调就失去预警意义。
+
+      - alert: AiTokenUsageSurge
+        # 与 1 小时前的同一窗口比,涨 5 倍以上。
+        # clamp_min(..., 30) 这个地板是必须的:服务刚起不满 1 小时时,offset 1h 那侧**没有数据**,
+        # 整个表达式会求值为空 → 规则静默失效。这正是演示/答辩当天必然踩到的窗口。
+        expr: |
+          sum(rate(gen_ai_client_token_usage_total{job="ai-customer-service",gen_ai_token_type="total"}[10m]))
+          >
+          clamp_min(
+            5 * sum(rate(gen_ai_client_token_usage_total{job="ai-customer-service",gen_ai_token_type="total"}[10m] offset 1h)),
+            30
+          )
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "token 消耗速率突增 5 倍以上"
+          description: "当前 {{ $value }} tokens/s。正常业务量下这条曲线是平的。突增通常只有两种原因:接口被刷,或者记忆窗口/摘要配置被改坏导致每轮 prompt 暴涨(查 /robot/settings 的 memory.token-budget)。"
+      # 阈值理由:5 倍且持续 10 分钟——低于这个量级的波动属于正常业务起伏;
+      # 用 offset 1h 做基线比用固定值好,因为它会跟着业务自然增长一起走,不用反复调参。
+
+      - alert: AiTokenPerCallHigh
+        # 单次 LLM 调用的平均输入 token。分母必须是 chat 的**调用次数**,
+        # 不能用 token total 相除(embedding 不发 token,会算错),也不能除以轮次数(一轮 1~2 次调用)。
+        expr: |
+          sum(rate(gen_ai_client_token_usage_total{job="ai-customer-service",gen_ai_operation_name="chat",gen_ai_token_type="input"}[10m]))
+          /
+          clamp_min(sum(rate(gen_ai_client_operation_seconds_count{job="ai-customer-service",gen_ai_operation_name="chat"}[10m])), 0.001)
+          > 10000
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "单次调用输入 token 均值 > 10000"
+          description: "当前均值 {{ $value }} token/次。实测基线 4300~5400(prompt base 1007 字 + 技能指南 3840 字 + 摘要段 + top-3 召回资料;带工具轮次的那次偏高)。突破 10000 通常意味着记忆没被裁剪、RAG 命中了超长文档、或工具结果整段回灌进了 prompt——成本会线性放大,而且这往往是记忆/检索逻辑回归的第一信号,比等账单好看得多。"
+      # 阈值理由:实测 4300(单轮无工具)~5368(含工具/转人工的轮次),取 10000 约 2 倍余量。
+      # 定太紧(比如 6000)会因为「用户问了个需要多轮工具的问题」而误报。
+
+      # ---- RAG / 向量库 ----
+      - alert: AiRagNotQueried
+        # 「有人在对话,但检索一次都没发生」——这是最该配的一条:
+        # KbService.retrieve 失败会被上层 catch 掉然后继续,表现为客服一本正经地说
+        # 「我这边没有查到依据」。用户看不出异常、业务方也看不出异常,只有指标能兜住。
+        # 本仓库真踩过这个坑:2026-09-10 全库向量丢失 → 检索永远 0 命中。
+        # 用 unless 而不是 `== 0`:全新启动、序列还不存在时,`== 0` 匹配不到任何东西 →
+        # 恰恰漏掉「从一开始就坏」这种情况;unless 是按「有没有序列」判断的。
+        expr: |
+          sum(rate(gen_ai_client_operation_seconds_count{job="ai-customer-service",gen_ai_operation_name="chat"}[10m])) > 0
+          unless
+          sum(rate(db_vector_client_operation_seconds_count{job="ai-customer-service"}[10m])) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "有模型调用但向量库 0 检索 —— RAG 链路可能已断"
+          description: "最近 10 分钟有 LLM 调用,但 db.vector.client.operation 一次都没有。先确认 mall-ai-chroma 容器还在不在(docker ps),再确认卷挂载点是 /data,最后看 run.log 里的 [kb] 行。"
+
+      - alert: AiVectorStoreSlowP95
+        # 必须按 db_operation_name 过滤!同一个指标名下混着 add(入库,要切块+批量写,慢)
+        # 和 query(检索,快),不过滤会被入库把 P95 整体拖高,失去「检索快不快」的意义。
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(db_vector_client_operation_seconds_bucket{job="ai-customer-service",db_operation_name="query"}[5m]))
+          ) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "向量库检索 P95 > 0.5s"
+          description: "当前 P95 = {{ $value }}s。Chroma 跑在本机、库只有十几篇文档,实测 P50 15ms / P95 49ms;0.5s 已经是 10 倍余量。到这个量级说明 mall-ai-chroma 快撑不住了,或者卷 IO 有问题。"
+      # 阈值理由:实测 P50=0.0148s、P95=0.0495s、P99=0.0502s(17 篇文档)。取 0.5s 留 10 倍余量——
+      # 文档量增长本身会推高检索耗时,不取更紧的值是为了避免「知识库正常变大」就触发告警。
+
+      - alert: AiVectorStoreErrors
+        # 用 increase >= 3 而不是 rate > 0:后者在 5m 窗口 + for 5m 下,
+        # 任何一次瞬时错误都会让告警挂住约 10 分钟,抖动大。
+        expr: increase(db_vector_client_operation_seconds_count{job="ai-customer-service",error!="none"}[5m]) >= 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "向量库持续报错"
+          description: "5 分钟内失败 {{ $value }} 次。最常见的是 Chroma 容器挂了或卷没挂对(见 docker-compose.chroma.yml 里那段「挂载点必须是 /data」的说明)。注意:向量库不可用时检索会静默返回 0 命中,和上面 AiRagNotQueried 是同一类「用户无感」的故障。"
+
+      # ---- Web 层 ----
+      - alert: AiLlmNotCalled
+        # 「有人在访问客服接口,但模型一次都没调用」:key 为空、base-url 配错导致全走兜底话术。
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="ai-customer-service",uri=~"/robot/chat.*"}[10m])) > 0
+          unless
+          sum(rate(gen_ai_client_operation_seconds_count{job="ai-customer-service",gen_ai_operation_name="chat"}[10m])) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "有客服请求但模型 0 调用 —— LLM 链路可能已断"
+          description: "最近 10 分钟 /robot/chat 有流量,但 gen_ai.client.operation 一次都没有。查 run.log 里 LLM 相关的报错,以及 local-keys.properties 的 deepseek.api-key 是否还有效。"
+
+      - alert: AiHttpServerErrorRate
+        # 用 outcome 而不是 status=~"5..":outcome 是 Boot 的语义标签(SUCCESS/CLIENT_ERROR/SERVER_ERROR)。
+        # ⚠ 千万**不要**用 error!="none" 来判断 HTTP 失败:实测 SSE 端点 /robot/chat/stream 在客户端
+        #   正常断连时会记成 error="IOException" 而 outcome 仍是 SUCCESS、status 仍是 200——
+        #   用 error 标签会把「用户关掉页面」当成服务端故障。
+        # 排除 /actuator/.*:Prometheus 自己每 15s 抓一次,会稀释分母。
+        expr: |
+          (
+            sum(rate(http_server_requests_seconds_count{job="ai-customer-service",outcome="SERVER_ERROR",uri!~"/actuator/.*"}[5m]))
+            /
+            sum(rate(http_server_requests_seconds_count{job="ai-customer-service",uri!~"/actuator/.*"}[5m]))
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HTTP 服务端错误率 > 5%"
+          description: "当前 {{ $value | humanizePercentage }}。按 uri 分组能直接定位是哪个接口(见 Grafana 看板「HTTP 接口速率」面板)。"
+
+      # ---- 运行时 ----
+      - alert: AiJvmHeapHigh
+        # ⚠ 分母必须按 id 过滤:jvm_memory_max_bytes{area="heap"} 里 G1 Eden/Survivor 的值是 -1
+        #   (未定义),只有 Old Gen 带真实上限。直接 sum 整个 area,是靠 -1 相互抵消才"看着对",
+        #   换个 GC 实现就崩。G1→"G1 Old Gen"、Parallel→"PS Old Gen"、Serial→"Tenured Gen",
+        #   所以用 .*(Old Gen|Tenured).* 一次覆盖。
+        expr: |
+          sum(jvm_memory_used_bytes{job="ai-customer-service",area="heap"})
+          /
+          clamp_min(sum(jvm_memory_max_bytes{job="ai-customer-service",area="heap",id=~".*(Old Gen|Tenured).*"}), 1)
+          > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "JVM 堆使用率 > 90%"
+          description: "当前 {{ $value | humanizePercentage }}。本服务常驻 ONNX 运行时(EmbeddingModelConfig 里记着 onnxruntime BFCArena 分配失败会让 JVM 直接 EXCEPTION_ACCESS_VIOLATION 崩掉,根目录那几个 hs_err_pid*.log 就是这么来的)。堆压到 90% 后 GC 抖动会让推理更容易失败,提前告警远好于事后翻崩溃日志。"

@@ -149,6 +149,8 @@
             <artifactId>spring-cloud-starter-openfeign</artifactId>
         </dependency>
 
+
+
         <!-- 负载均衡器 -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
@@ -233,6 +235,40 @@
             <artifactId>spring-ai-transformers</artifactId>
             <version>1.1.8</version>
             <scope>compile</scope>
+        </dependency>
+        <!--
+          ⚠️ 这里必须是 spring-web，**不能**是 spring-webmvc。
+          根 pom 的 <dependencies> 会被所有子模块继承，而 seckill-gateway 是
+          Spring Cloud Gateway（响应式 / Netty），它故意不带 spring-boot-starter-web。
+          spring-webmvc 里含 org.springframework.web.servlet.DispatcherServlet，
+          一旦进了 gateway 的类路径，Spring Boot 的 WebApplicationType.deduceFromClasspath()
+          就会判定成 SERVLET 而不是 REACTIVE，于是去找 ServletWebServerFactory，
+          而 gateway 没有 tomcat → 启动直接失败：
+            "no org.springframework.boot.web.servlet.server.ServletWebServerFactory bean defined in the context"
+          seckill-common 的 GlobalExceptionHandler 只需要 spring-web
+          （@RestControllerAdvice / MethodArgumentNotValidException 都在 spring-web 里），
+          所以降成 spring-web 足够；需要 webmvc 的模块本来就有 starter-web 会带进来。
+        -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-openai</artifactId>
+            <version>1.1.8</version>
+            <scope>compile</scope>
+        </dependency>
+        <!--
+          原来这里把同一个 groupId:artifactId 声明了两遍，Maven 会报
+          "'dependencies.dependency.(groupId:artifactId:type:classifier)' must be unique" 的模型警告。
+          去掉重复的一份。另外注意：seckill-* 各模块是 Spring Boot 2.7（javax.* 命名空间），
+          用的是 javax.annotation.Resource，并不需要这个 jakarta 包；
+          只有 ai-customer-service（Boot 3）需要，而它由自己的 spring-boot-starter-parent 管好。
+        -->
+        <dependency>
+            <groupId>jakarta.annotation</groupId>
+            <artifactId>jakarta.annotation-api</artifactId>
         </dependency>
     </dependencies>
 

@@ -1,0 +1,78 @@
+# 智能客服 AI 指标监控栈:Prometheus(抓指标 + 告警规则) + Grafana(出图)
+#
+# 启动:  docker compose -f docker-compose.monitoring.yml up -d
+# 访问:  Prometheus  http://localhost:9091
+#        Grafana     http://localhost:3001   (admin / admin)
+#        Grafana 里「AI 客服」文件夹下已自动加载好仪表盘,不用手动导入
+#
+# ⚠ 宿主机端口为什么是 9091/3001 而不是默认的 9090/3000:
+#   本机已经跑着另一套监控(容器名就叫 prometheus / grafana,配置在 D:/docker-prometheus/,
+#   那是给 seckill-order 用的另一套东西)。9090/3000 被它们占着,直接绑会报
+#   "Bind for 0.0.0.0:9090 failed: port is already allocated"。
+#   这里**只改宿主机侧端口**,容器里 Prometheus 仍然是 9090——
+#   所以 Grafana 数据源里写的 http://prometheus:9090 不用动(走的是容器网络)。
+#   想看默认端口就先把那套停掉:docker stop prometheus grafana
+#
+# 对应应用侧配置(application.yml):
+#   management.endpoints.web.exposure.include=health,prometheus
+#   management.metrics.distribution.percentiles-histogram.<指标名>=true  ← 没有它算不出 P95
+#   ⚠ 注意是 management.metrics.distribution,不是 management.distribution。
+#     少一层 metrics 会变成 Boot 不认识的属性:不报错、不警告、直接忽略,
+#     表现是 _bucket 序列一条都不出现、所有 P95 面板恒空(这个坑真踩过)。
+#
+# ⚠ 镜像 tag 必须钉成本机的这两个,**不要改成 latest 或别的版本**:
+#   实测 registry-1.docker.io 不可达(curl 20s 超时),本机也没配镜像加速;而这两个 tag
+#   已经缓存在本地了(docker images 可见)。写别的 tag → compose up 会卡在 Pulling 上失败。
+#   顺带一提:docker manifest inspect 在本机也不通,别拿它判断 tag 存不存在,直接看 docker images。
+#
+# ⚠ 为什么 target 要写 host.docker.internal 而不是 127.0.0.1(见 monitoring/prometheus/prometheus.yml):
+#   Java 应用跑在宿主机上,Prometheus 跑在容器里。容器里的 127.0.0.1 指向容器自己,
+#   抓不到宿主机的 8900。host.docker.internal 是 Docker Desktop 提供的「宿主机」DNS 名。
+#   下面 extra_hosts 那句是给 Linux 上的 Docker 兜底的(host-gateway);Windows 用不到但无害。
+services:
+  prometheus:
+    image: prom/prometheus:v2.45.0
+    container_name: mall-ai-prometheus
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/rules:/etc/prometheus/rules:ro
+      # TSDB 单独放卷:容器重建不清空历史指标,否则每次 up/down 都从头开始攒数据
+      - ai-prometheus-data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # 允许 POST /-/reload 热加载配置(改完告警规则不用重启容器)
+      - --web.enable-lifecycle
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:10.1.0
+    container_name: mall-ai-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      # 关掉注册和匿名访问:这个 Grafana 会连到内网 Prometheus,不该对外裸奔
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # 界面默认中文,演示/答辩时省得再切
+      GF_USERS_DEFAULT_LANGUAGE: zh-Hans
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ai-grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  # 固定卷名,免得换个目录/换台机器 compose 项目名一变就指向另一个空卷
+  ai-prometheus-data:
+    name: ai-prometheus-data
+  ai-grafana-data:
+    name: ai-grafana-data

@@ -7,6 +7,21 @@ import axios from 'axios'
 
 const robotReq = axios.create({ timeout: 30000 })
 
+// 带上商城登录态:客服服务自己验签解出 userId,才能查「本账户」的订单(免报订单号)。
+// 与 utils/request.js:56 同款做法 —— 直接读 localStorage 而不是注入 Pinia,
+// 这样 x-new-token 续期写回 localStorage 后这里立刻就是新值,也不必在模块顶层调用 useUserStore()。
+// 未登录时不带这个头,客服降级为匿名对话(订单类工具会回「请先登录」)。
+robotReq.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+    return config
+  },
+  (error) => Promise.reject(error)
+)
+
 robotReq.interceptors.response.use(
   (resp) => {
     const res = resp.data
@@ -50,13 +65,43 @@ export function robotKnowledgeSeed() {
 export function robotKnowledgeSyncProduct() {
   return robotReq.post('/robot/knowledge/sync/product', null, { headers: { 'X-Admin-Key': getAdminKey() } })
 }
+/** 用 MySQL 文档原文重建向量索引(向量库被清空/换实例后一键恢复)。 */
+export function robotKnowledgeReindex() {
+  return robotReq.post('/robot/knowledge/reindex', null, { headers: { 'X-Admin-Key': getAdminKey() } })
+}
+
+// ---------- 运行时配置(需 X-Admin-Key) ----------
+/** 当前生效的模型/RAG/记忆配置(api-key 为打码值)。 */
+export function robotSettingsGet() {
+  return robotReq.get('/robot/settings', { headers: { 'X-Admin-Key': getAdminKey() } })
+}
+/** 保存配置;字段留空 = 该项恢复默认。apiKey 留空/原样回传打码值 = 不改。 */
+export function robotSettingsSave(payload) {
+  return robotReq.post('/robot/settings', payload, { headers: { 'X-Admin-Key': getAdminKey() } })
+}
+/** 用当前表单值真发一次对话,验证地址/密钥/模型是否可用(不落库)。 */
+export function robotSettingsTest(payload) {
+  return robotReq.post('/robot/settings/test', payload, {
+    headers: { 'X-Admin-Key': getAdminKey() },
+    timeout: 60000 // 真实调用模型,比普通接口慢
+  })
+}
+/** 全部恢复 application.yml 默认。 */
+export function robotSettingsRestore() {
+  return robotReq.post('/robot/settings/restore', null, { headers: { 'X-Admin-Key': getAdminKey() } })
+}
 
 // ---------- 管理密钥(需 X-Master-Key = 超管引导密钥) ----------
-export function robotAdminKeyGenerate(expireHours, remark) {
-  return robotReq.post('/robot/admin-key/generate', { expireHours, remark }, { headers: { 'X-Master-Key': getMasterKey() } })
+// masterKey 省略时用 localStorage 里存的那把;显式传参用于"用户刚敲进来还没保存"的校验场景
+export function robotAdminKeyGenerate(expireHours, remark, masterKey) {
+  return robotReq.post('/robot/admin-key/generate', { expireHours, remark }, { headers: { 'X-Master-Key': masterKey ?? getMasterKey() } })
 }
-export function robotAdminKeyStatus() {
-  return robotReq.get('/robot/admin-key/status', { headers: { 'X-Master-Key': getMasterKey() } })
+export function robotAdminKeyStatus(masterKey) {
+  return robotReq.get('/robot/admin-key/status', { headers: { 'X-Master-Key': masterKey ?? getMasterKey() } })
+}
+/** 引导密钥配置摘要(免鉴权):是否已配置 + 打码提示,用来判断"该输哪把钥匙"。 */
+export function robotAdminKeyConfig() {
+  return robotReq.get('/robot/admin-key/config')
 }
 
 // ---------- 对话 ----------
@@ -105,11 +150,17 @@ function dispatchSse(raw, cbs) {
  */
 export async function sendRobotSSE(message, sessionId, cbs = {}) {
   const state = { ok: false, receivedTokens: false, full: '' }
+  // 这里是裸 fetch,不走 robotReq 的请求拦截器,登录态必须自己带。
+  // ⚠️ 漏了这行不会报错:客服只会当成匿名访客,订单类工具一律回「请先登录」——
+  // 看起来像模型不听话,实际是 token 没送到。
+  const headers = { 'Content-Type': 'application/json' }
+  const token = localStorage.getItem('token')
+  if (token) headers.Authorization = `Bearer ${token}`
   let resp
   try {
     resp = await fetch('/robot/chat/stream', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({ message, sessionId })
     })
   } catch (e) {
