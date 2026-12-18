@@ -219,12 +219,26 @@ let timer = null
 // 订单超时时间（毫秒）：30分钟
 const ORDER_TIMEOUT = 30 * 60 * 1000
 
+// 后端容器与 MySQL 统一使用 Asia/Shanghai (+08:00)，返回的 LocalDateTime 不带时区后缀。
+// 若浏览器不在东八区，直接 new Date(str) 会按本机时区解析导致偏移（如 UTC-7 会多出 900 分钟）。
+const parseServerTime = (raw) => {
+  if (!raw) return NaN
+  if (typeof raw === 'number') return raw
+  const str = String(raw).trim()
+  // 已带 Z 或 ±HH:MM 偏移量则直接解析
+  if (/[zZ]$|[+-]\d{2}:?\d{2}$/.test(str)) {
+    return new Date(str).getTime()
+  }
+  return new Date(str.replace(' ', 'T') + '+08:00').getTime()
+}
+
 // 计算剩余支付时间
 const getRemainingTime = (order) => {
   if (order.status !== 0) return null
   if (!order.createTime) return null
 
-  const createTime = new Date(order.createTime).getTime()
+  const createTime = parseServerTime(order.createTime)
+  if (Number.isNaN(createTime)) return null
   const expireTime = createTime + ORDER_TIMEOUT
   const remaining = expireTime - currentTime.value
 
@@ -233,7 +247,7 @@ const getRemainingTime = (order) => {
   }
 
   const minutes = Math.floor(remaining / 60000)
-  const seconds = Math.floor((remaining % 60000) / 1000)
+  const seconds = String(Math.floor((remaining % 60000) / 1000)).padStart(2, '0')
   return `${minutes}分${seconds}秒`
 }
 
