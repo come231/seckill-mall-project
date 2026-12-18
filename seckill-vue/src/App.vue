@@ -60,10 +60,7 @@ watch(
 </script>
 
 <style>
-/* 你的全局样式 */
 #app {
-  font-family: Avenir, Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
 }
 </style>

@@ -280,36 +280,48 @@ onUnmounted(() => {
   width: 400px;
   height: 400px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 16px;
   overflow: hidden;
+  border: 1px solid var(--mall-border);
+  background: var(--mall-surface-subtle);
+  box-shadow: var(--mall-shadow-sm);
 }
 
 .product-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.35s var(--mall-ease);
+}
+
+.product-image:hover img {
+  transform: scale(1.04);
 }
 
 .product-info {
   flex: 1;
+  min-width: 0;
 }
 
 .product-name {
   font-size: 24px;
-  color: #303133;
-  margin-bottom: 12px;
+  font-weight: 700;
+  color: var(--mall-text-primary);
+  margin-bottom: 10px;
+  line-height: 1.35;
 }
 
 .product-desc {
-  color: #909399;
+  color: var(--mall-text-secondary);
   font-size: 14px;
   margin-bottom: 20px;
 }
 
 .price-box {
-  background: #fff5f5;
-  padding: 20px;
-  border-radius: 8px;
+  background: linear-gradient(135deg, #fff1f2 0%, #fff7ed 100%);
+  border: 1px solid rgba(244, 63, 94, 0.16);
+  padding: 20px 22px;
+  border-radius: 14px;
   margin-bottom: 20px;
 }
 
@@ -325,35 +337,27 @@ onUnmounted(() => {
 }
 
 .label {
-  color: #909399;
+  color: var(--mall-text-muted);
   font-size: 14px;
-  width: 50px;
+  width: 52px;
 }
 
 .price {
   font-size: 24px;
-  color: #f56c6c;
-  font-weight: bold;
+  color: var(--mall-danger);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .seckill-price {
   font-size: 32px;
-  color: #f56c6c;
-  font-weight: bold;
+  color: var(--mall-danger);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .seckill-tag {
-  animation: pulse 1.5s infinite;
-}
-
-@keyframes pulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.1);
-  }
+  border-radius: 999px;
 }
 
 .stock-info {
@@ -363,26 +367,28 @@ onUnmounted(() => {
   gap: 12px;
   flex-wrap: wrap;
   padding: 12px 16px;
-  background: linear-gradient(135deg, #f6f8fc 0%, #eef2f7 100%);
+  background: var(--mall-surface-subtle);
+  border: 1px solid var(--mall-border);
   border-radius: 12px;
   font-size: 14px;
 }
 
 .stock-label {
-  color: #909399;
+  color: var(--mall-text-muted);
 }
 
 .stock-value {
-  color: #303133;
+  color: var(--mall-text-primary);
   font-weight: 600;
 }
 
 .seckill-stock-hint {
   font-size: 12px;
-  color: #cf1322;
-  background: rgba(207, 19, 34, 0.08);
+  color: var(--mall-danger);
+  background: rgba(225, 29, 72, 0.08);
   padding: 2px 10px;
   border-radius: 20px;
+  font-weight: 500;
 }
 
 .buy-section {
@@ -399,17 +405,37 @@ onUnmounted(() => {
 
 .buy-buttons {
   display: flex;
-  gap: 16px;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.buy-buttons .el-button {
+  min-width: 148px;
+  height: 44px;
+  border-radius: 999px;
+  font-weight: 600;
 }
 
 .product-detail-info {
   padding: 20px 30px 30px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--mall-border);
 }
 
 .detail-content {
   padding: 20px 0;
-  color: #606266;
+  color: var(--mall-text-secondary);
   line-height: 1.8;
+}
+
+@media (max-width: 900px) {
+  .product-main {
+    flex-direction: column;
+    padding: 20px;
+  }
+
+  .product-image {
+    width: 100%;
+    height: 300px;
+  }
 }
 </style>

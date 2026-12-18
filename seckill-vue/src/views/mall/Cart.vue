@@ -510,41 +510,51 @@ onUnmounted(() => {
 }
 
 .cart-footer {
-  margin-top: 20px;
-  padding: 20px;
-  background: #f8f9fa;
-  border-radius: 8px;
+  margin-top: 22px;
+  padding: 18px 22px;
+  background: rgba(248, 250, 252, 0.94);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--mall-border);
+  border-radius: var(--mall-radius-md);
+  box-shadow: var(--mall-shadow-md);
+  position: sticky;
+  bottom: 16px;
+  z-index: 10;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
 }
 
 .footer-left {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 18px;
 }
 
 .footer-right {
   display: flex;
   align-items: center;
   gap: 20px;
+  flex-wrap: wrap;
 }
 
 .total-info {
   display: flex;
-  align-items: center;
+  align-items: baseline;
 }
 
 .total-label {
-  color: #606266;
+  color: var(--mall-text-secondary);
   font-size: 14px;
 }
 
 .total-price {
   font-size: 24px;
-  color: #f56c6c;
-  font-weight: bold;
+  color: var(--mall-danger);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
   margin-left: 8px;
 }
 

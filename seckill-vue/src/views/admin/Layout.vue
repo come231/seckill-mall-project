@@ -153,15 +153,17 @@ const handleCommand = (command) => {
 }
 
 .admin-aside {
-  background: linear-gradient(180deg, #1d1e1f 0%, #25262b 100%);
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   height: 100%;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .logo {
-  height: 70px;
+  height: 68px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -171,14 +173,15 @@ const handleCommand = (command) => {
 }
 
 .logo-icon {
-  width: 44px;
-  height: 44px;
-  background: linear-gradient(135deg, #409eff 0%, #67c23a 100%);
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
 }
 
 .logo-text {
@@ -188,39 +191,45 @@ const handleCommand = (command) => {
 
 .logo-text span:first-child {
   font-size: 16px;
-  font-weight: bold;
+  font-weight: 700;
   color: white;
-  letter-spacing: 1px;
+  letter-spacing: 0.06em;
 }
 
 .logo-text .sub {
   font-size: 11px;
-  color: #8c92a4;
+  color: #94a3b8;
   margin-top: 2px;
 }
 
 .admin-menu {
   border-right: none;
   flex: 1;
+  overflow-y: auto;
+  padding: 8px 0;
+  background: transparent !important;
 }
 
 .admin-menu :deep(.el-menu-item) {
-  height: 50px;
-  margin: 4px 10px;
+  height: 46px;
+  margin: 4px 12px;
   border-radius: 10px;
-  transition: all 0.3s;
+  transition: all 0.22s var(--mall-ease);
 }
 
 .admin-menu :deep(.el-menu-item:hover) {
-  background: rgba(64, 158, 255, 0.1) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f8fafc !important;
 }
 
 .admin-menu :deep(.el-menu-item.is-active) {
   background: linear-gradient(
     135deg,
-    rgba(64, 158, 255, 0.2) 0%,
-    rgba(103, 194, 58, 0.1) 100%
+    rgba(79, 70, 229, 0.32) 0%,
+    rgba(59, 130, 246, 0.18) 100%
   ) !important;
+  color: #ffffff !important;
+  font-weight: 600;
 }
 
 .admin-menu :deep(.el-menu-item.is-active::before) {
@@ -229,18 +238,20 @@ const handleCommand = (command) => {
   left: 0;
   top: 50%;
   transform: translateY(-50%);
-  width: 4px;
-  height: 24px;
-  background: #409eff;
+  width: 3px;
+  height: 22px;
+  background: #60a5fa;
   border-radius: 0 4px 4px 0;
 }
 
 .admin-header {
-  background: white;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  border-bottom: 1px solid var(--mall-border);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
   padding: 0 24px;
 }
 
