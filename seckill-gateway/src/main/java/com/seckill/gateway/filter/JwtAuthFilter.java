@@ -59,6 +59,8 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
                     "/stock/list",
                     "/admin/login",
                     "/notice/*",
+                    // AI 智能客服路由：匿名访客可问 FAQ，登录态由客服侧 MallTokenVerifier 自行验签
+                    "/robot/",
                     // User order routes (require authentication but not in white list)
 
                     // User notice routes (require authentication)

@@ -81,8 +81,9 @@ REDIS_HOST = os.environ.get("REDIS_HOST", "localhost")
 REDIS_PORT = int(os.environ.get("REDIS_PORT", "6379"))
 REDIS_DB = int(os.environ.get("REDIS_DB", "3"))
 
-# 服务端口:必须与 Java 版一致,网关 /robot 路由才能零改动
-SERVER_PORT = int(os.environ.get("SERVER_PORT", "8900"))
+# 服务端口:与 Spring AI 版(8900)错开,默认 8901,两者可同时启动并通过配置一键切换;
+# 如需单跑 8900,可通过环境变量 SERVER_PORT=8900 覆盖。
+SERVER_PORT = int(os.environ.get("SERVER_PORT", "8901"))
 
 # 向量库:直连 Java 版已建好的 Chroma(8002)。用 PersistentClient 会另起一份空库,
 # 与 Java 版灌进去的向量对不上(表现为「MySQL 里文档都在、检索却永远 0 命中」)。
