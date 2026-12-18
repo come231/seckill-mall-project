@@ -29,7 +29,9 @@ import org.apache.rocketmq.client.producer.LocalTransactionState;
 import org.apache.rocketmq.client.producer.TransactionSendResult;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.stereotype.Service;
@@ -66,6 +68,15 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
     /** 客服检索订单:单次返回条数上限(防止模型传个大数把上下文撑爆)。 */
     private static final int MAX_SEARCH_LIMIT = 20;
+
+    /** 原子归还 Redis 预扣库存的 Lua 脚本（独立实例，避免并发修改 location）。 */
+    private static final DefaultRedisScript<Long> ROLLBACK_STOCK_SCRIPT;
+
+    static {
+        ROLLBACK_STOCK_SCRIPT = new DefaultRedisScript<>();
+        ROLLBACK_STOCK_SCRIPT.setLocation(new ClassPathResource("lua/rollbackStock.lua"));
+        ROLLBACK_STOCK_SCRIPT.setResultType(Long.class);
+    }
 
     @DubboReference
     private ProductRpcService productRpcService;
@@ -232,14 +243,25 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         List<Map<String, Object>> stockItems = new ArrayList<>();
         BigDecimal totalAmount = BigDecimal.ZERO;
 
-        // Redis预扣库存
+        // Redis预扣库存：记录已扣列表，第 N 件失败时逆序调用 rollbackStock.lua 归还前 N-1 件
+        List<Map.Entry<Long, Integer>> deducted = new ArrayList<>();
         for (Map.Entry<Long, Integer> e : merged.entrySet()) {
             Long productId = e.getKey();
             Integer num = e.getValue();
-            Result redisDeductResult = stockRpcService.deductStockFromRedis(productId, num);
-            if (redisDeductResult == null || redisDeductResult.getCode() != 200) {
+            Result redisDeductResult;
+            try {
+                redisDeductResult = stockRpcService.deductStockFromRedis(productId, num);
+            } catch (RuntimeException ex) {
+                log.error("购物车预扣库存异常，开始逆序回滚已扣库存 orderNo={} productId={} num={}", orderNo, productId, num, ex);
+                rollbackDeductedRedisStock(deducted, orderNo);
                 throw new ServiceException("库存扣减失败");
             }
+            if (redisDeductResult == null || redisDeductResult.getCode() != 200) {
+                log.warn("购物车预扣库存失败，开始逆序回滚已扣库存 orderNo={} productId={} num={}", orderNo, productId, num);
+                rollbackDeductedRedisStock(deducted, orderNo);
+                throw new ServiceException("库存扣减失败");
+            }
+            deducted.add(e);
 
             ProductDTO product = productMap.get(productId);
             BigDecimal unitPrice = product.getPrice();
@@ -954,6 +976,32 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             stockRpcService.returnRedisStock(java.util.Collections.singletonMap(arg.getProductId(), arg.getNum()));
         } else if (arg.getMerged() != null) {
             stockRpcService.returnRedisStock(arg.getMerged());
+        }
+    }
+
+    /**
+     * 购物车多商品预扣部分失败时，逆序调用 rollbackStock.lua 归还已成功预扣的 Redis 库存。
+     * 单件归还失败仅记录日志并继续归还其余商品，避免库存泄漏。
+     */
+    private void rollbackDeductedRedisStock(List<Map.Entry<Long, Integer>> deducted, String orderNo) {
+        if (deducted == null || deducted.isEmpty()) {
+            return;
+        }
+        for (int i = deducted.size() - 1; i >= 0; i--) {
+            Map.Entry<Long, Integer> item = deducted.get(i);
+            Long productId = item.getKey();
+            Integer num = item.getValue();
+            String stockKey = RedisConstant.SECKILL_STOCK + productId;
+            try {
+                Long res = stringRedisTemplate.execute(
+                                ROLLBACK_STOCK_SCRIPT, Collections.singletonList(stockKey), String.valueOf(num));
+                if (res == null || res != 1L) {
+                    log.warn("购物车预扣回滚 Lua 返回异常结果 orderNo={} productId={} num={} result={}",
+                                    orderNo, productId, num, res);
+                }
+            } catch (Exception ex) {
+                log.error("购物车预扣回滚 Lua 执行失败 orderNo={} productId={} num={}", orderNo, productId, num, ex);
+            }
         }
     }
 
