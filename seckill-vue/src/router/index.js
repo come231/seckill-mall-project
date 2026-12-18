@@ -55,6 +55,16 @@ const routes = [
         name: 'AdminOperationLog',
         component: () => import('@/views/admin/OperationLog.vue'),
       },
+      {
+        path: 'knowledge',
+        name: 'AdminKnowledge',
+        component: () => import('@/views/admin/Knowledge.vue'),
+      },
+      {
+        path: 'robot-settings',
+        name: 'AdminRobotSettings',
+        component: () => import('@/views/admin/RobotSettings.vue'),
+      },
     ],
   },
   { path: '/admin/login', name: 'AdminLogin', component: () => import('@/views/admin/Login.vue') },

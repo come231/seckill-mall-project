@@ -38,8 +38,9 @@ spring:
     openai:
       # DeepSeek 走 OpenAI 兼容协议(仅用于 chat;embedding 不用它)
       base-url: https://api.deepseek.com
-      # key 存于本地 local-keys.properties(不入库),此处占位符由 spring.config.import 载入的文件解析
-      api-key: ${deepseek.api-key}
+      # key 存于本地 local-keys.properties(不入库),此处占位符由 spring.config.import 载入的文件解析;
+      # 留空默认值避免本地缺少 local-keys.properties 时启动阶段直接因占位符解析失败而崩溃
+      api-key: ${deepseek.api-key:}
       chat:
         options:
           model: deepseek-chat

@@ -34,3 +34,5 @@ build/
 
 # 【新增】忽略doc文档文件夹
 docs/
+logs/
+local-keys.properties
