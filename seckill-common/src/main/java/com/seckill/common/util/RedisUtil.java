@@ -42,9 +42,9 @@ public class RedisUtil {
     public List<Object> getList(String key){
         return redisTemplate.opsForList().range(key, 0, -1);
     }
-    //移除列表头部元素
-    public void rightPop(String key){
-        redisTemplate.opsForList().rightPop(key);
+    //移除列表尾部元素并返回
+    public Object rightPop(String key){
+        return redisTemplate.opsForList().rightPop(key);
     }
     //获取列表长度
     public int getListSize(String key){

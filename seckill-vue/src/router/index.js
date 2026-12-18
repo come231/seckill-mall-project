@@ -51,19 +51,9 @@ const routes = [
       { path: 'stock', name: 'AdminStock', component: () => import('@/views/admin/Stock.vue') },
       { path: 'notice', name: 'AdminNotice', component: () => import('@/views/admin/Notice.vue') },
       {
-        path: 'gateway-log',
-        name: 'AdminGatewayLog',
-        component: () => import('@/views/admin/GatewayLog.vue'),
-      },
-      {
-        path: 'knowledge',
-        name: 'AdminKnowledge',
-        component: () => import('@/views/admin/Knowledge.vue'),
-      },
-      {
-        path: 'robot-settings',
-        name: 'AdminRobotSettings',
-        component: () => import('@/views/admin/RobotSettings.vue'),
+        path: 'operation-log',
+        name: 'AdminOperationLog',
+        component: () => import('@/views/admin/OperationLog.vue'),
       },
     ],
   },

@@ -1,0 +1,396 @@
+# ============================================================================
+# mall-seckill 全栈一键编排（本仓库**唯一**的编排入口）
+#
+# 起：    docker compose up -d                      # 核心组件（不含监控）
+# 起全部：docker compose --profile monitor up -d     # 追加 Prometheus + Grafana
+# 停：    docker compose down                        # 保留数据卷
+# 清库：  docker compose down -v                     # 连数据卷一起删（Redis 清空）
+# 看日志：docker compose logs -f mall-order
+#
+# 入口：浏览器打开 http://localhost:8088 （nginx：前端静态站 + /api 反代）
+#
+# ⚠ MySQL / Nacos / RocketMQ **不在本文件里**：直接复用本机既有容器（见「一、基础设施」），
+#   它们是外部容器，本编排不会创建/删除/停止。首次使用需先把它们接入 mall-seckill-net，
+#   步骤见 docker/README.md「复用本机既有基础设施容器」。
+#
+# ⚠ 历史文件说明：docker-compose.aliyun.yml / deploy.sh / deploy-aliyun.sh 是旧的部署脚本，
+#   引用的 ./redis.conf、./nginx/nginx.conf、./nginx/ssl 在仓库里**根本不存在**，跑不起来。
+#   本次不动它们，只用本文件。详见 docker/README.md。
+#
+# ⚠ 内存：本机 Docker 只有 7.9G，且已被别的栈（ES/MySQL/Prometheus）占掉约 3G。
+#   全量启动需要约 4~5G 空闲。起之前先 `docker stats --no-stream` 看一眼，
+#   不够就先把别的栈停了，否则容器会被 OOMKill（表现为"起来了又自己重启"）。
+# ============================================================================
+
+name: mall-seckill
+
+# ---------------------------------------------------------------------------
+# 所有 Spring 服务共用的环境变量
+#
+# 各服务的 application.yml 把地址全写死成 localhost / 127.0.0.1，这里**只靠环境变量覆盖**，
+# 不改任何业务源码。Spring Boot 的环境变量优先级高于 application.yml，所以一定生效。
+#
+# 关键点：Dubbo 的 registry / metadata-report 地址写的是
+#   nacos://${spring.cloud.nacos.discovery.server-addr:127.0.0.1:8848}
+# 也就是**从发现地址派生**的 —— 所以覆盖 SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR
+# 就同时改好了 Nacos 注册、Dubbo 注册中心、Dubbo 元数据中心三处，不用单独配。
+# ---------------------------------------------------------------------------
+x-app-env: &app-env
+  TZ: "Asia/Shanghai"
+  # MySQL / Nacos / RocketMQ 是**本机既有容器**（不归本编排管理），
+  # 它们被接进 mall-seckill-net 后占用 .10 / .12 / .13 / .14 四个固定 IP。
+  SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: "${MALL_NET_PREFIX:-172.28.99}.12:8848"
+  SPRING_CLOUD_NACOS_CONFIG_SERVER_ADDR: "${MALL_NET_PREFIX:-172.28.99}.12:8848"
+  SPRING_DATASOURCE_URL: "jdbc:mysql://${MALL_NET_PREFIX:-172.28.99}.10:3306/seckill_cloud?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&allowMultiQueries=true&useSSL=false&allowPublicKeyRetrieval=true"
+  SPRING_DATASOURCE_USERNAME: "root"
+  SPRING_DATASOURCE_PASSWORD: "${MYSQL_ROOT_PASSWORD:-root}"
+  SPRING_REDIS_HOST: "${MALL_NET_PREFIX:-172.28.99}.11"
+  SPRING_REDIS_PORT: "6379"
+
+# 固定 IP 网段：172.23.0.0/16 已被本机 monitoring_default 占用，故使用 172.28.99.0/24
+# （.env 里的 MALL_NET_PREFIX 必须与此一致）。
+# 用固定 IP 而不是容器名的原因见 docker/README.md「为什么是固定 IP」。
+
+services:
+
+  # =========================================================================
+  # 一、基础设施
+  #
+  # MySQL / Nacos / RocketMQ 不再由本编排创建 —— 直接复用本机既有的 Docker 容器：
+  #   · MySQL     容器 mysql            (127.0.0.1:3306, D:\docker\database)
+  #   · Nacos     容器 nacos            (127.0.0.1:8848, D:\docker\cloud)
+  #   · RocketMQ  容器 rocketmq-namesrv / rocketmq-broker (127.0.0.1:9876/10911, D:\docker\MQ)
+  # 它们必须加入 mall-seckill-net 并占用固定 IP（.10 / .12 / .13 / .14），
+  # 加入方式见 docker/README.md「复用本机既有基础设施容器」。
+  # 只有 Redis 仍由本编排管理（商城独占，数据与其他项目隔离）。
+  # =========================================================================
+
+  redis:
+    image: ${REDIS_IMAGE:-redis:7-alpine}
+    container_name: mall-redis
+    restart: unless-stopped
+    # appendonly：本题的库存/订单状态兜底，重启不丢。本地开发不开密码（网关与应用都没配密码）
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    ports:
+      - "127.0.0.1:${REDIS_HOST_PORT:-6380}:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      mall-net:
+        ipv4_address: ${MALL_NET_PREFIX:-172.28.99}.11
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  sentinel-dashboard:
+    # ⚠ Sentinel Dashboard **没有官方镜像**，这是社区镜像（bladex 出的，用得最广）。
+    #   拉不到的话见 docker/README.md「Sentinel 镜像拉不到怎么办」有兜底方案。
+    #   默认账号密码 sentinel / sentinel
+    image: ${SENTINEL_IMAGE:-bladex/sentinel-dashboard:1.8.6}
+    container_name: mall-sentinel-dashboard
+    restart: unless-stopped
+    environment:
+      TZ: "Asia/Shanghai"
+    ports:
+      - "${SENTINEL_HOST_PORT:-8858}:8858"
+    networks:
+      mall-net:
+        ipv4_address: ${MALL_NET_PREFIX:-172.28.99}.15
+    mem_limit: 512m
+
+  # =========================================================================
+  # 二、微服务（网关 + 6 个商城服务）
+  #
+  # 所有服务都用固定 IP 注册到 Nacos：消费端（网关 lb://、Feign、Dubbo、RocketMQ）
+  # 拿到的就是这个 IP，能直接在 bridge 网络里连。详见 docker/README.md。
+  # =========================================================================
+
+  gateway:
+    build:
+      context: ./seckill-gateway
+    image: mall-seckill/gateway:dev
+    container_name: mall-gateway
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *app-env
+      # 工作区 application.yml 里写的是 8000（git HEAD 是 8025，两边不一致）——
+      # 这里统一成 8025，与 CLAUDE.md 一致。不改源码。
+      SERVER_PORT: "8025"
+      SPRING_CLOUD_NACOS_DISCOVERY_IP: ${MALL_NET_PREFIX:-172.28.99}.21
+      # 普通属性可以直接用环境变量覆盖
+      SPRING_CLOUD_SENTINEL_TRANSPORT_DASHBOARD: "${MALL_NET_PREFIX:-172.28.99}.15:8858"
+      # ⚠ 但 Sentinel 的**规则数据源**不行：yml 里的 key 是 gw-flow-nacos / degrade-nacos，
+      #   带横线的 map key 用环境变量**写不出来**（下划线会被系统环境映射器按层级拆开，
+      #   拆出来的 key 是 gw，而 SentinelDataSourceHandler 在字段数不为 1 时返回 null，
+      #   结果是**启动直接失败**，比不生效更糟）。唯一可行的写法是 SPRING_APPLICATION_JSON：
+      #   它被解析成 JsonPropertySource，属性名保持字面量、优先级高于 application.yml，
+      #   且按 key 与 yml 合并（只补这两处 server-addr，其余子键仍走 yml）。
+      SPRING_APPLICATION_JSON: >-
+        {"spring.cloud.sentinel.transport.dashboard":"${MALL_NET_PREFIX:-172.28.99}.15:8858",
+        "spring.cloud.sentinel.datasource.gw-flow-nacos.nacos.server-addr":"${MALL_NET_PREFIX:-172.28.99}.12:8848",
+        "spring.cloud.sentinel.datasource.degrade-nacos.nacos.server-addr":"${MALL_NET_PREFIX:-172.28.99}.12:8848"}
+      JAVA_OPTS: "-server -Xms192m -Xmx192m -XX:MaxMetaspaceSize=160m -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -Duser.timezone=Asia/Shanghai"
+    ports:
+      # 宿主 8025 也开出来，方便绕过 nginx 直接压网关排障
+      - "${GATEWAY_HOST_PORT:-8025}:8025"
+    networks:
+      mall-net:
+        ipv4_address: ${MALL_NET_PREFIX:-172.28.99}.21
+    mem_limit: 512m
+    depends_on:
+      redis: {condition: service_healthy}
+      # Sentinel 起不来不该拦住网关（eager=true 时连不上只会打日志重试）
+      sentinel-dashboard: {condition: service_started}
+
+  user:
+    build:
+      context: ./seckill-user
+    image: mall-seckill/user:dev
+    container_name: mall-user
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *app-env
+      SPRING_CLOUD_NACOS_DISCOVERY_IP: ${MALL_NET_PREFIX:-172.28.99}.22
+      JAVA_OPTS: "-server -Xms192m -Xmx192m -XX:MaxMetaspaceSize=160m -XX:+UseG1GC -Duser.timezone=Asia/Shanghai"
+    ports:
+      - "127.0.0.1:${USER_HOST_PORT:-8110}:8110"
+    networks:
+      mall-net:
+        ipv4_address: ${MALL_NET_PREFIX:-172.28.99}.22
+    mem_limit: 512m
+    depends_on:
+      redis: {condition: service_healthy}
+
+  product:
+    build:
+      context: ./seckill-product
+    image: mall-seckill/product:dev
+    container_name: mall-product
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *app-env
+      SPRING_CLOUD_NACOS_DISCOVERY_IP: ${MALL_NET_PREFIX:-172.28.99}.23
+      # yml 默认是 ${DUBBO_PROTOCOL_HOST:127.0.0.1}。它同时是 Dubbo 的绑定地址和注册地址，
+      # 必须改成容器 IP，否则其他容器拿到的 provider 地址是 127.0.0.1（它们自己的回环），订不到。
+      DUBBO_PROTOCOL_HOST: ${MALL_NET_PREFIX:-172.28.99}.23
+      JAVA_OPTS: "-server -Xms256m -Xmx256m -XX:MaxMetaspaceSize=192m -XX:+UseG1GC -Duser.timezone=Asia/Shanghai"
+    ports:
+      - "127.0.0.1:${PRODUCT_HOST_PORT:-8030}:8030"
+    networks:
+      mall-net:
+        ipv4_address: ${MALL_NET_PREFIX:-172.28.99}.23
+    mem_limit: 640m
+    depends_on:
+      redis: {condition: service_healthy}
+
+  order:
+    build:
+      context: ./seckill-order
+    image: mall-seckill/order:dev
+    container_name: mall-order
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *app-env
+      SPRING_CLOUD_NACOS_DISCOVERY_IP: ${MALL_NET_PREFIX:-172.28.99}.24
+      DUBBO_PROTOCOL_HOST: ${MALL_NET_PREFIX:-172.28.99}.24
+      # 事务消息发这里（yml 里是 rocketmq.name-server: 127.0.0.1:9876）
+      ROCKETMQ_NAME_SERVER: "${MALL_NET_PREFIX:-172.28.99}.13:9876"
+      JAVA_OPTS: "-server -Xms256m -Xmx256m -XX:MaxMetaspaceSize=192m -XX:+UseG1GC -Duser.timezone=Asia/Shanghai"
+    ports:
+      - "127.0.0.1:${ORDER_HOST_PORT:-8060}:8060"
+    networks:
+      mall-net:
+        ipv4_address: ${MALL_NET_PREFIX:-172.28.99}.24
+    mem_limit: 640m
+    depends_on:
+      redis: {condition: service_healthy}
+
+  stock:
+    build:
+      context: ./seckill-stock
+    image: mall-seckill/stock:dev
+    container_name: mall-stock
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *app-env
+      # ⚠⚠ 这一条**必须设**：seckill-stock 的 application.yml 第 11 行硬编码了
+      #   spring.cloud.nacos.discovery.ip: 127.0.0.1（作者本机防多网卡用的）。
+      #   不覆盖的话它会以 127.0.0.1:8040 注册进 Nacos，网关/订单永远连不上，
+      #   表现为"下单请求卡住然后超时"。旧的 docker-compose.aliyun.yml 恰好漏了这一条。
+      SPRING_CLOUD_NACOS_DISCOVERY_IP: ${MALL_NET_PREFIX:-172.28.99}.25
+      DUBBO_PROTOCOL_HOST: ${MALL_NET_PREFIX:-172.28.99}.25
+      ROCKETMQ_NAME_SERVER: "${MALL_NET_PREFIX:-172.28.99}.13:9876"
+      # --add-opens 是 seckill-stock 的 application.yml 注释里写明的前提：
+      #   不加的话热点参数限流的桶指标恒为 -1（不影响扣库存，只是监控指标废掉）
+      JAVA_OPTS: "-server -Xms256m -Xmx256m -XX:MaxMetaspaceSize=192m -XX:+UseG1GC --add-opens java.base/java.util.concurrent=ALL-UNNAMED -Duser.timezone=Asia/Shanghai"
+    ports:
+      - "127.0.0.1:${STOCK_HOST_PORT:-8040}:8040"
+    networks:
+      mall-net:
+        ipv4_address: ${MALL_NET_PREFIX:-172.28.99}.25
+    mem_limit: 640m
+    depends_on:
+      redis: {condition: service_healthy}
+
+  notice:
+    build:
+      context: ./seckill-notice
+    image: mall-seckill/notice:dev
+    container_name: mall-notice
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *app-env
+      SPRING_CLOUD_NACOS_DISCOVERY_IP: ${MALL_NET_PREFIX:-172.28.99}.26
+      DUBBO_PROTOCOL_HOST: ${MALL_NET_PREFIX:-172.28.99}.26
+      ROCKETMQ_NAME_SERVER: "${MALL_NET_PREFIX:-172.28.99}.13:9876"
+      JAVA_OPTS: "-server -Xms192m -Xmx192m -XX:MaxMetaspaceSize=160m -XX:+UseG1GC -Duser.timezone=Asia/Shanghai"
+    ports:
+      - "127.0.0.1:${NOTICE_HOST_PORT:-8050}:8050"
+    networks:
+      mall-net:
+        ipv4_address: ${MALL_NET_PREFIX:-172.28.99}.26
+    mem_limit: 512m
+    depends_on:
+      redis: {condition: service_healthy}
+
+  cart:
+    build:
+      context: ./seckill-cart
+    image: mall-seckill/cart:dev
+    container_name: mall-cart
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      <<: *app-env
+      SPRING_CLOUD_NACOS_DISCOVERY_IP: ${MALL_NET_PREFIX:-172.28.99}.27
+      # cart 是**唯一没有 bootstrap.yml** 的模块，且 yml 里 dubbo.protocol.host 是硬编码字面量
+      # （不是 ${...} 占位符）。环境变量优先级高于 yml，所以照样覆盖得到。
+      DUBBO_PROTOCOL_HOST: ${MALL_NET_PREFIX:-172.28.99}.27
+      # cart 用 spring.redis.database=3（与 other 服务的 0 区分），这里不覆盖，保持原样
+      JAVA_OPTS: "-server -Xms192m -Xmx192m -XX:MaxMetaspaceSize=160m -XX:+UseG1GC -Duser.timezone=Asia/Shanghai"
+    ports:
+      - "127.0.0.1:${CART_HOST_PORT:-8070}:8070"
+    networks:
+      mall-net:
+        ipv4_address: ${MALL_NET_PREFIX:-172.28.99}.27
+    mem_limit: 512m
+    depends_on:
+      redis: {condition: service_healthy}
+
+  # =========================================================================
+  # 三、统一入口
+  # =========================================================================
+
+  nginx:
+    build:
+      # 前端镜像的上下文是**仓库根目录**（既要 seckill-vue/ 又要 docker/nginx/），
+      # 体积靠根目录的 .dockerignore 压住
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+      args:
+        NPM_REGISTRY: "${NPM_REGISTRY:-https://registry.npmmirror.com}"
+    image: mall-seckill/nginx:local
+    container_name: mall-nginx
+    restart: unless-stopped
+    ports:
+      # 宿主 80 已被别的 nginx 占用，改用 8088。这是整套服务**唯一对外开放**的端口。
+      - "${NGINX_HOST_PORT:-8088}:80"
+    networks:
+      mall-net:
+        ipv4_address: ${MALL_NET_PREFIX:-172.28.99}.20
+    mem_limit: 128m
+    depends_on:
+      # service_started 就够：nginx 启动时要能解析 mall-gateway 这个名字，
+      # 而容器只要被创建，Docker 内置 DNS 里就有它了（不需要等应用真的就绪）。
+      gateway: {condition: service_started}
+
+  # =========================================================================
+  # 四、监控（profile: monitor，默认**不启动**）
+  #     启用：docker compose --profile monitor up -d
+  #     理由：本机 Docker 只有 7.9G，这俩加起来还要 800M+，日常开发不用常驻。
+  # =========================================================================
+
+  prometheus:
+    profiles: ["monitor"]
+    image: ${PROMETHEUS_IMAGE:-prom/prometheus:v2.45.0}
+    container_name: mall-prometheus
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.enable-lifecycle"
+    ports:
+      # 宿主 9090 已被别的栈占用 → 9091
+      - "127.0.0.1:${PROMETHEUS_HOST_PORT:-9091}:9090"
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks:
+      mall-net:
+        ipv4_address: ${MALL_NET_PREFIX:-172.28.99}.17
+    mem_limit: 512m
+    depends_on:
+      gateway: {condition: service_started}
+
+  grafana:
+    profiles: ["monitor"]
+    image: ${GRAFANA_IMAGE:-grafana/grafana:10.1.0}
+    container_name: mall-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: "admin"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-admin}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_USERS_DEFAULT_LANGUAGE: "zh-Hans"
+      TZ: "Asia/Shanghai"
+    ports:
+      # 宿主 3000 已被别的栈占用 → 3001
+      - "127.0.0.1:${GRAFANA_HOST_PORT:-3001}:3000"
+    volumes:
+      # provisioning：预置 Prometheus 数据源，开箱可见
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    networks:
+      mall-net:
+        ipv4_address: ${MALL_NET_PREFIX:-172.28.99}.18
+    mem_limit: 512m
+    depends_on:
+      prometheus: {condition: service_started}
+
+# ===========================================================================
+# 网络：固定网段，服务之间用固定 IP 互访
+#   172.23.0.0/16 已被本机 monitoring_default 占用，故用 172.28.99.0/24。
+#   若要改网段：同步改 .env 的 MALL_NET_PREFIX、本文件默认值，以及
+#   D:\docker\MQ\rocketmq\conf\broker.conf 里的 brokerIP1。
+# ===========================================================================
+networks:
+  mall-net:
+    name: mall-seckill-net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${MALL_NET_PREFIX:-172.28.99}.0/24
+
+# ===========================================================================
+# 数据卷：全部显式命名（name:），避免"换个目录/改个项目名 → 指向另一个空卷"，
+# 那是"数据/向量莫名清空"的经典成因。
+# ⚠ MySQL / Nacos / RocketMQ 的数据卷不在这里 —— 它们由各自的外部容器管理。
+# ===========================================================================
+volumes:
+  redis-data:
+    name: mall-redis-data
+  prometheus-data:
+    name: mall-prometheus-data
+  grafana-data:
+    name: mall-grafana-data

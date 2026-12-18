@@ -13,13 +13,14 @@ spring:
         password: root
         driver-class-name: com.mysql.cj.jdbc.Driver
         # Druid 连接池配置
+        # http://localhost:8060/druid
         druid:
             # 初始化连接数
             initial-size: 60
             # 最小空闲
             min-idle: 60
             # 最大连接数
-            max-active: 200
+            max-active: 100
             # 获取连接超时时间
             max-wait: 1000
 
@@ -73,6 +74,10 @@ seckill:
     user-qps:
         rate-limit:
             qps-limit: 5
+    order:
+        # 未支付订单多久后自动取消（分钟）。靠 RocketMQ 延时等级实现，只能取：1~10、20、30、60、120；
+        # 写成别的值服务启动直接失败。4.x / 5.x Broker 都适用。
+        timeout-minutes: 30
 #feign:
 #    httpclient:
 #        enabled: true                  # 必须开启

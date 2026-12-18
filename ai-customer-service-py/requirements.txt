@@ -1,0 +1,25 @@
+# 智能客服(Python 版)依赖
+# 本机 Python 3.12;下列版本为已验证可用的组合,安装前请先建 venv。
+#
+# ⚠ apache-dubbo 是 Apache Dubbo 官方 Python SDK(3.0.0b1 = beta)。
+#   只有它提供 triple 协议;`dubbo-python 0.0.4` 是另一套早已停更的老 client,不要装错。
+#   阶段 2(Java↔Python Dubbo)才需要它,阶段 1 纯 HTTP 跑不装也能起。
+apache-dubbo==3.0.0b1
+
+fastapi==0.135.1
+uvicorn[standard]==0.46.0
+python-multipart==0.0.20
+
+langchain==1.4.0
+langchain-core==1.6.2
+langchain-openai==1.0.0
+
+chromadb==1.5.9
+onnxruntime==1.25.1
+tokenizers==0.22.2
+numpy==2.4.4
+
+PyJWT==2.10.1
+redis==6.4.0
+PyMySQL==2.2.8
+requests==2.32.5

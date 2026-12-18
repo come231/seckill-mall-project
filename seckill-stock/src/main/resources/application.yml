@@ -21,7 +21,7 @@ spring:
             # 最小空闲
             min-idle: 10
             # 最大连接数
-            max-active: 30
+            max-active: 40
             # 获取连接超时时间
             max-wait: 1000
 
@@ -115,6 +115,14 @@ management:
 #    原因见 HotKeyBufferMetrics 类注释。
 seckill:
     stock:
+        # 库存扣减消费策略（同 topic/group，二选一，改动需重启）：
+        #   batch = 监听器入 Redis 队列即 ack，后台定时按商品聚合批量扣减（吞吐高，默认）
+        #   ack   = 标准逐条消费，扣减完成才 ack，失败交给 RocketMQ 重投 / 死信（一致性更直接）
+        consume-mode: batch
+        # 仅 batch 生效
+        batch:
+            size: 1024
+            interval-ms: 50
         hot-buffer:
             enabled: true
             # 滑动窗口长度：判热看的是「最近 window-millis 内该商品被下单多少次」

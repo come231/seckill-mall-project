@@ -24,11 +24,6 @@ public class NoticeConsumer {
     @Resource
     private NoticeService noticeService;
 
-//    private final WebSocketService webSocketService;
-//    private NoticeConsumer(WebSocketService webSocketService1){
-//        this.webSocketService=webSocketService1;
-//    }
-
     /** 订单创建成功通知消费者 */
     @Slf4j
     @Component
@@ -37,8 +32,6 @@ public class NoticeConsumer {
 
         @Resource
         private NoticeService noticeService;
-//        @Autowired
-//        private WebSocketService webSocketService;
 
         @Override
         public void onMessage(MessageExt message) {

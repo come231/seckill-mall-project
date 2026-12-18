@@ -1,6 +1,0 @@
-Java HotSpot(TM) 64-Bit Server VM warning: INFO: os::commit_memory(0x000000070ce00000, 255852544, 0) failed; error='页面文件太小，无法完成操作。' (DOS error/errno=1455)
-#
-# There is insufficient memory for the Java Runtime Environment to continue.
-# Native memory allocation (mmap) failed to map 255852544 bytes for G1 virtual space
-# An error report file with more information is saved as:
-# C:\Users\lenovo\Desktop\作业\项目\mall-seckill\seckill-product\hs_err_pid43680.log

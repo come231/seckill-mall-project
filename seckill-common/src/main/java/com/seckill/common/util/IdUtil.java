@@ -16,6 +16,6 @@ public class IdUtil {
      * 生成订单编号
      */
     public static String getOrderNo() {
-        return "ORD" + System.currentTimeMillis();
+        return "ORD" + nextId();
     }
 }

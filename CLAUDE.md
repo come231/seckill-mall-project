@@ -16,19 +16,23 @@ This is a Spring Cloud microservices-based seckill (flash sale) e-commerce syste
 - MySQL 8.0.33
 - Redis
 - RocketMQ
-- Nacos (service discovery & config)
+- Nacos (service discovery & config; also the Dubbo registry)
+- Apache Dubbo 3.2.12 (mall-side providers + inter-service RPC, interfaces in `seckill-rpc-api`)
 
 ## Microservices Architecture
 
 ```
 mall-seckill/
 ├── seckill-common/          # Shared utilities, DTOs, exceptions
-├── seckill-gateway/         # API Gateway (port 8000)
-├── seckill-user/            # User service (port 8010)
-├── seckill-product/         # Product service (port 8020)
-├── seckill-order/           # Order service (port 8030)
+├── seckill-rpc-api/         # Dubbo interfaces + shared DTOs for RPC consumers
+├── seckill-gateway/         # API Gateway (port 8025 — NOT 8000)
+├── seckill-user/            # User service (port 8110)
+├── seckill-product/         # Product service (port 8030)
+├── seckill-order/           # Order service (port 8060)
 ├── seckill-stock/           # Stock service (port 8040)
-└── seckill-notice/          # Notice service (port 8050)
+├── seckill-notice/          # Notice service (port 8050)
+├── seckill-cart/            # Cart service
+└── seckill-vue/             # Vue 3 frontend
 ```
 
 ## Infrastructure Requirements
@@ -38,6 +42,13 @@ Before running services, ensure these are running:
 - **MySQL**: localhost:3306 (database: seckill_cloud)
 - **Redis**: localhost:6379
 - **RocketMQ**: 127.0.0.1:9876 (name server)
+
+> **Docker 编排复用外部基础设施**：`docker-compose.yml` 只管理 Redis（`mall-redis`，
+> 宿主端口 6380）和商城服务；MySQL / Nacos / RocketMQ 复用本机既有容器
+> （`mysql` / `nacos` / `rocketmq-namesrv` / `rocketmq-broker`）。`docker/deploy.sh` 会把它们
+> 接入 `mall-seckill-net` 的固定 IP `.10 / .12 / .13 / .14`（网段由 `.env` 的
+> `MALL_NET_PREFIX` 决定，当前 `172.28.99`）。broker 的配置在编排之外：
+> `D:\docker\MQ\rocketmq\conf\broker.conf` 的 `brokerIP1` 必须与网段一致。详见 `docker/README.md`。
 
 ## Build & Run Commands
 
@@ -60,7 +71,7 @@ mysql -u root -p < secill_cloud.sql
 ```
 
 Database: `seckill_cloud`
-Tables: sys_user, product, stock, order, sys_admin, sys_notice, gateway_log
+Tables: sys_user, product, stock, `order`, sys_admin, sys_notice, sys_operation_log
 
 ## Core Business Flow
 
@@ -98,10 +109,18 @@ Shared across all services:
 - **RedisConstant**: Centralized Redis key management
 - **ServiceException**: Business exception handling
 - **GlobalExceptionHandler**: Global exception interceptor
+- **dto/**: `ProductDTO`, `OrderDetailDTO`, `OrderItemDTO`, `OrderSearchDTO`, `StockDTO` — the
+  payloads shared across the Dubbo boundary. Plain `@Data` POJOs
+  (not records — the mall compiles at `source/target=11`). Time fields are **`String`**
+  (`yyyy-MM-dd HH:mm:ss`): `BeanUtils.copyProperties` silently skips `LocalDateTime → String`
+  (no exception, value stays null), so those must be set by hand.
 
 ## Service Communication
 
-- **OpenFeign** for inter-service calls
+- **OpenFeign** for inter-service HTTP calls
+- **Apache Dubbo** for RPC: mall services expose `@DubboService` (product/order/stock/notice/cart),
+  consumers reference them via `@DubboReference`. Interfaces live in `seckill-rpc-api`, DTOs in
+  `seckill-common`. Registry is Nacos, `register-mode: interface`.
 - **LoadBalancer** for client-side load balancing
 - Services register with Nacos for discovery
 - Gateway routes by path prefix:
@@ -109,6 +128,17 @@ Shared across all services:
   - `/product/**` → seckill-product
   - `/order/**` → seckill-order
   - `/stock/**` → seckill-stock
+
+> ⚠ **Gateway port is 8025**, hardcoded in `seckill-gateway/.../application.yml:2`.
+> Some older docs/scripts (`nginx.conf`, `deploy-aliyun-guide.md`, the vite `/api` proxy) still say
+> 8000 — that is a known, unfixed inconsistency. Use **8025**.
+>
+> ⚠ The per-service ports in the tree above (user 8110 / product 8030 / order 8060 / stock 8040 /
+> notice 8050) are read from each service's `application.yml` line 2. They look out of sequence
+> (8060 after 8040) but they are the real values — verified 2026-09-24. Two other lists exist and
+> are both wrong: `技术报告.md` §五 says 8080–8085, and the deployment guides say 8000 because
+> `docker-compose.aliyun.yml` overrides the gateway with `SERVER_PORT=8000`. Never guess a port —
+> read the `application.yml` of the service concerned.
 
 ## Configuration Files
 
@@ -122,16 +152,25 @@ Each service has:
 - Bootstrap config loading requires `spring-cloud-starter-bootstrap` dependency
 - RocketMQ transaction listener in order service always returns COMMIT
 - Stock deduction currently uses serial method (no version check) - optimistic locking code commented out
-- Order timeout is 30 minutes (configurable in OrderTask)
+- Order timeout is `seckill.order.timeout-minutes` (default 30; only 1-10/20/30/60/120 are valid — RocketMQ delay levels, validated at startup) via a RocketMQ delay message: `OrderTransactionListener.sendDelayCancelMessage` sends to
+  `order-delay-topic` after the order row is saved (single-item seckill AND cart orders, both via `OrderTimeoutScheduler`);
+  `OrderDelayConsumer` then calls `autoCancelOrder`. The old `OrderTask` poller was removed.
+- Stock DB deduction has two mutually exclusive consume strategies on `stock-deduct-topic`, chosen by
+  `seckill.stock.consume-mode` in seckill-stock `application.yml` (restart to switch):
+  `batch` (default) = `StockConsumer` enqueues to a Redis list and acks, a 50ms scheduler aggregates per product;
+  `ack` = `StockAckConsumer`, per-message `@RocketMQMessageListener`, acks after deduct, throws to retry / `%DLQ%`.
+  Both (and the cart consumer) go through `StockReservation` (`reserve` / `release`; per-order ledger mark in
+  `ORDER_STOCK_SYNC_PROCESSED`: `1` deducted / `0` compensated / `R` released, guarded by a per-order lock).
+  Cancelling an order calls `StockRpcService.releaseStock` FIRST and only then sets status=2.
 - Database uses `status` field for order states: -1=pending, 0=unpaid, 1=paid, 2=cancelled, 3=completed
 
 ## Testing
 
-Access services via Gateway:
+Access services via Gateway (**port 8025**):
 ```
-http://localhost:8000/order/create?userId=1&productId=1&num=1
-http://localhost:8000/product/...
-http://localhost:8000/user/...
+http://localhost:8025/order/create?userId=1&productId=1&num=1
+http://localhost:8025/product/...
+http://localhost:8025/user/...
 ```
 
 Or directly via service ports (8010, 8020, 8030, 8040, 8050).

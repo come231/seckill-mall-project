@@ -1,12 +1,10 @@
 package com.seckill.order.controller.user;
 
-import com.seckill.common.constant.GlobalConstant;
+import com.seckill.common.annotation.OpLog;
 import com.seckill.common.core.Result;
 import com.seckill.common.dto.CartOrderRequest;
 import com.seckill.common.exception.ServiceException;
 import com.seckill.common.util.JwtUtil;
-import com.seckill.common.util.RedisUtil;
-import com.seckill.common.util.RedissonUtil;
 import com.seckill.order.ratelimit.UserQpsLimiter;
 import com.seckill.order.entity.Order;
 import com.seckill.order.service.OrderService;
@@ -20,7 +18,6 @@ import org.springframework.web.client.RestTemplate;
 
 import javax.servlet.http.HttpServletRequest;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 /**
  * 用户订单控制器
@@ -47,10 +44,6 @@ public class UserOrderController {
     DiscoveryClient discoveryClient;
 
     @Autowired
-    private RedissonUtil redissonUtil;
-    @Autowired
-    private RedisUtil redisUtil;
-    @Autowired
     private UserQpsLimiter userQpsLimiter;
 
     /**
@@ -65,10 +58,10 @@ public class UserOrderController {
      *            HTTP请求
      * @return 订单创建结果
      */
+    @OpLog(module = "订单", action = "下单", desc = "秒杀下单")
     @GetMapping("/create")
 //    HttpServletRequest request,
-    public Result create(HttpServletRequest request,@RequestParam Long productId, @RequestParam Integer num) {
-
+    public Result create(HttpServletRequest request, @RequestParam Long productId, @RequestParam Integer num) {
 
          Long userId = getUserIdFromRequest(request);
          if (userId == null) {
@@ -77,25 +70,8 @@ public class UserOrderController {
         // 令牌桶限流
         // 每个用户单独限流5QPS
         if (!userQpsLimiter.allowRequest(userId)) {
-            throw new RuntimeException("秒杀过于火爆，请稍后再试");
+            throw new ServiceException("秒杀过于火爆，请稍后再试");
         }
-        // 放行执行业务
-        //使用redis分布式锁限制用户刷单行为：
-        //1分钟内不能重复下单
-        String key= GlobalConstant.PRODUCT_BUY+userId+productId;
-        try{
-            if(redisUtil.hasKey(key)){
-                throw new ServiceException("购买过于频繁，请稍后重试");
-            }else{
-                redissonUtil.tryLock(key, 0,60*1000, TimeUnit.SECONDS);
-            }
-
-        } catch (RuntimeException e) {
-            throw new ServiceException("服务异常");
-        }finally{
-            redissonUtil.unlock(key);
-        }
-
         return orderService.createSeckillOrder(userId, productId, num);
 
     }
@@ -110,6 +86,7 @@ public class UserOrderController {
      *            HTTP请求
      * @return 订单创建结果
      */
+    @OpLog(module = "订单", action = "下单", desc = "购物车结算")
     @PostMapping("/create/cart")
     public Result createFromCart(@RequestBody CartOrderRequest body, HttpServletRequest request) {
         Long userId = getUserIdFromRequest(request);
@@ -193,6 +170,7 @@ public class UserOrderController {
      *            HTTP请求
      * @return 取消结果
      */
+    @OpLog(module = "订单", action = "取消", desc = "取消订单")
     @PutMapping("/cancel/{id}")
     public Result cancelOrder(@PathVariable("id") Long orderId, HttpServletRequest request) {
         Long userId = getUserIdFromRequest(request);
@@ -208,6 +186,7 @@ public class UserOrderController {
      *            HTTP请求
      * @return 支付结果
      */
+    @OpLog(module = "订单", action = "支付", desc = "支付订单")
     @PostMapping("/pay/{id}")
     public Result payOrder(@PathVariable("id") Long orderId, HttpServletRequest request) {
         Long userId = getUserIdFromRequest(request);
@@ -223,6 +202,7 @@ public class UserOrderController {
      *            HTTP请求
      * @return 确认结果
      */
+    @OpLog(module = "订单", action = "确认收货", desc = "确认收货")
     @PostMapping("/confirm/{id}")
     public Result confirmOrder(@PathVariable("id") Long orderId, HttpServletRequest request) {
         Long userId = getUserIdFromRequest(request);

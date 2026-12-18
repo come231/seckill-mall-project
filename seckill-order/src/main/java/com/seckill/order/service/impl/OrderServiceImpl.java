@@ -19,6 +19,7 @@ import com.seckill.rpc.api.product.ProductRpcService;
 import com.seckill.rpc.api.stock.StockRpcService;
 import org.apache.dubbo.config.annotation.DubboReference;
 import com.seckill.order.mapper.OrderItemMapper;
+import com.seckill.order.timeout.OrderTimeoutScheduler;
 import com.seckill.order.mapper.OrderMapper;
 import com.seckill.order.service.OrderService;
 import com.seckill.order.vo.OrderSearchVO;
@@ -79,6 +80,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private OrderItemMapper orderItemMapper;
 
     @Autowired
+    private OrderTimeoutScheduler orderTimeoutScheduler;
+
+    @Autowired
     private StringRedisTemplate stringRedisTemplate;
 
     private TransactionTemplate transactionTemplate;
@@ -86,27 +90,6 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     @Autowired
     public void setPlatformTransactionManager(PlatformTransactionManager transactionManager) {
         this.transactionTemplate = new TransactionTemplate(transactionManager);
-    }
-
-    /**
-     * description TODO: 创建普通商品订单
-     *
-     * @param userId
-     *            用户ID
-     * @param productId
-     *            商品ID
-     * @param count
-     *            购买数量
-     * @return 创建的订单
-     * @throws Exception
-     *             创建异常
-     */
-    @Override
-    public OrderVO createOrder(Long userId, Long productId, Integer count) {
-        // 普通商品订单创建逻辑，暂返回null
-
-
-        return null;
     }
 
     /**
@@ -170,9 +153,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         stockMsgMap.put("bizType", "SECKILL");
         Message<Map<String, Object>> message = MessageBuilder.withPayload(stockMsgMap)
                         .build();
+        boolean transactionResultReceived = false;
         try {
             TransactionSendResult sendResult = rocketMQTemplate.sendMessageInTransaction(
                             RocketMqConstant.STOCK_DEDUCT_TOPIC, message, txArg);
+            transactionResultReceived = sendResult != null;
             if (sendResult == null
                             || sendResult.getLocalTransactionState() != LocalTransactionState.COMMIT_MESSAGE) {
                 log.warn(
@@ -182,6 +167,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 throw new ServiceException("订单创建失败，请稍后再试");
             }
         }catch (Exception e) {
+            // If sending failed before the local transaction ran, its listener never had a chance
+            // to compensate the Redis pre-deduction. A persisted order means the local transaction
+            // did run, so returning stock here would create excess sellable inventory.
+            if (!transactionResultReceived && !existsByOrderNo(orderNo)) {
+                returnRedisStockForTx(txArg);
+            }
             log.error("发送订单事务消息失败(秒杀单) orderNo={}", orderNo, e);
             throw new ServiceException("订单创建失败，请稍后再试");
         }
@@ -288,6 +279,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                         .set(snapKey, com.alibaba.fastjson.JSON.toJSONString(txArg),
                                         RedisConstant.ORDER_LINES_SNAPSHOT_TTL_DAYS, java.util.concurrent.TimeUnit.DAYS);
 
+        // 订单已落库：发 30 分钟延时消息，未支付则自动取消（与单商品秒杀订单同一规则）
+        orderTimeoutScheduler.schedule(orderNo, savedOrder.getId(), userId);
+
         Map<String, Object> itemMsg = new HashMap<>();
         itemMsg.put("orderId", savedOrder.getId());
         itemMsg.put("orderNo", orderNo);
@@ -382,10 +376,10 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 throw new ServiceException("只有待支付订单才能取消");
             }
 
-            // 订单已取消
+            // 先释放库存、成功后才改状态：释放失败则取消失败，用户可重试
+            releaseStockForOrder(order);
             order.setStatus(2);
             this.updateById(order);
-            returnStocksForCancelledOrder(order);
             return Result.success("订单取消成功");
         } catch (Exception e) {
             log.error("订单取消失败 orderId={}", orderId, e);
@@ -416,10 +410,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 return Result.success("订单状态已变更，无需取消");
             }
 
-            // 订单已取消
+            releaseStockForOrder(order);
             order.setStatus(2);
             this.updateById(order);
-            returnStocksForCancelledOrder(order);
             log.info("系统自动取消订单成功，orderId={}", orderId);
             return Result.success("订单已自动取消");
         } catch (Exception e) {
@@ -429,70 +422,46 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     }
 
     /**
-     * 取消订单，与 {@link #cancelOrder} 相同，经 /stock/return 归还 DB+Redis
-     * （历史方法名易误解为只还 Redis，实际与 cancelOrder 行为一致。）
+     * 取消订单前释放库存。必须在订单状态改为已取消<b>之前</b>调用：释放失败则整个取消失败、用户可重试
+     * （release 在库存侧是幂等的）。还多少、还不还 DB 由库存侧按"这单扣过没有"决定。
+     *
+     * <p>订单行优先取 order_item；异步明细尚未落库时，用 Redis 中的下单快照
+     * （key={@link RedisConstant#ORDER_LINES_SNAPSHOT} + orderNo）。
      */
-    @Override
-    public Result cancelRedisOrder(Long orderId, Long userId) {
-        try {
-            Order order = this.getById(orderId);
-            if (order == null) {
-                throw new ServiceException("订单不存在");
-            }
-            if (!order.getUserId().equals(userId)) {
-                throw new ServiceException("无权取消此订单");
-            }
-            if (order.getStatus() != 0) {
-                throw new ServiceException("只有待支付订单才能取消");
-            }
-
-            // 订单已取消
-            order.setStatus(2);
-            this.updateById(order);
-            returnStocksForCancelledOrder(order);
-        } catch (Exception e) {
-            log.error("订单取消失败 orderId={}", orderId, e);
-        }
-        return Result.success("订单取消成功");
-    }
-
-    /**
-     * 优先用 order_item 行归还库存；若异步明细尚未落库，则用 Redis 中事务快照
-     * （key={@link RedisConstant#ORDER_LINES_SNAPSHOT} + orderNo）
-     */
-    private void returnStocksForCancelledOrder(Order order) {
+    private void releaseStockForOrder(Order order) {
         if (order == null) {
             return;
         }
-        Long orderId = order.getId();
         String orderNo = order.getOrderNo();
+        Map<Long, Integer> lines = new java.util.LinkedHashMap<>();
         List<OrderItem> orderItems = orderItemMapper
-                        .selectList(new LambdaQueryWrapper<OrderItem>().eq(OrderItem::getOrderId, orderId));
+                        .selectList(new LambdaQueryWrapper<OrderItem>().eq(OrderItem::getOrderId, order.getId()));
         if (orderItems != null && !orderItems.isEmpty()) {
             for (OrderItem orderItem : orderItems) {
                 if (orderItem.getProductId() == null || orderItem.getBuyNum() == null) {
                     continue;
                 }
-                stockRpcService.returnStock(orderItem.getProductId(), orderItem.getBuyNum());
+                lines.merge(orderItem.getProductId(), orderItem.getBuyNum(), Integer::sum);
             }
         } else {
             String json = stringRedisTemplate.opsForValue().get(RedisConstant.ORDER_LINES_SNAPSHOT + orderNo);
-            if (json == null || json.isEmpty()) {
-                log.warn("取消订单时无 order_item 且无行快照, orderNo={}", orderNo);
-            } else {
-                try {
-                    OrderCreateTxArg arg = com.alibaba.fastjson.JSON.parseObject(json, OrderCreateTxArg.class);
-                    if (arg.getKind() == OrderCreateTxArg.Kind.SINGLE) {
-                        stockRpcService.returnStock(arg.getProductId(), arg.getNum());
-                    } else if (arg.getMerged() != null) {
-                        for (Map.Entry<Long, Integer> e : arg.getMerged().entrySet()) {
-                            stockRpcService.returnStock(e.getKey(), e.getValue());
-                        }
-                    }
-                } catch (Exception e) {
-                    log.error("从快照解析归还库存失败 orderNo={}", orderNo, e);
+            if (json != null && !json.isEmpty()) {
+                // 快照解析失败直接抛：吞掉会让这单库存永久漏掉
+                OrderCreateTxArg arg = com.alibaba.fastjson.JSON.parseObject(json, OrderCreateTxArg.class);
+                if (arg.getKind() == OrderCreateTxArg.Kind.SINGLE) {
+                    lines.put(arg.getProductId(), arg.getNum());
+                } else if (arg.getMerged() != null) {
+                    lines.putAll(arg.getMerged());
                 }
             }
+        }
+        if (lines.isEmpty()) {
+            log.warn("取消订单时无 order_item 且无行快照，无法释放库存 orderNo={}", orderNo);
+            return;
+        }
+        Result res = stockRpcService.releaseStock(orderNo, lines);
+        if (res == null || res.getCode() != 200) {
+            throw new ServiceException("释放库存失败，请稍后重试");
         }
         stringRedisTemplate.delete(RedisConstant.ORDER_LINES_SNAPSHOT + orderNo);
     }
@@ -684,8 +653,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
 
     /**
-     * 消费者扣 DB 失败时由库存服务回调：仅关单，不调用 returnStock
-     * （此时 DB 未扣减成功；Redis 预扣在 StockConsumer 中已 returnStockToRedis 逐行加回。）
+     * 消费者扣 DB 失败时由库存服务回调：仅关单，不调用 releaseStock
+     * （此时 DB 未扣减成功；Redis 预扣已由库存侧 StockReservation 在补偿时逐行加回。）
      */
     @Override
     public Result cancelOrderByStock(String orderNo, Long userId) {
@@ -855,24 +824,6 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     }
 
     /**
-     * description TODO: 删除订单
-     *
-     * @param orderId
-     *            订单ID
-     * @return 操作结果
-     */
-    @Override
-    public Result deleteOrder(Long orderId) {
-        Order order = getById(orderId);
-        if (order != null) {
-            stringRedisTemplate.delete(RedisConstant.ORDER_LINES_SNAPSHOT + order.getOrderNo());
-        }
-        orderItemMapper.delete(new LambdaQueryWrapper<OrderItem>().eq(OrderItem::getOrderId, orderId));
-        removeById(orderId);
-        return Result.success("订单删除成功");
-    }
-
-    /**
      * description TODO: 获取订单统计信息
      *
      * @param userId
@@ -910,24 +861,6 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         stats.put("total", count(wrapper));
 
         return Result.success(stats);
-    }
-
-    /**
-     * description TODO: 根据订单号确认订单（内部使用）
-     *
-     * @param orderId
-     *            订单ID
-     * @return 操作结果
-     */
-    @Override
-    public Result confirmOrder(Long orderId) {
-        Order order = getById(orderId);
-        if (order == null) {
-            return Result.error("订单不存在");
-        }
-        order.setStatus(0);
-        updateById(order);
-        return Result.success(null);
     }
 
     @Override
@@ -1015,12 +948,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         if (arg == null || arg.getKind() == null) {
             return;
         }
+        // 事务失败时 DB 库存还没被异步消费者扣减，只能回补 Redis 预扣；
+        // 走 releaseStock 会按订单标记判断；这里订单还没有任何库存标记，只能直接回补 Redis 预扣
         if (arg.getKind() == OrderCreateTxArg.Kind.SINGLE) {
-            stockRpcService.returnStock(arg.getProductId(), arg.getNum());
+            stockRpcService.returnRedisStock(java.util.Collections.singletonMap(arg.getProductId(), arg.getNum()));
         } else if (arg.getMerged() != null) {
-            for (Map.Entry<Long, Integer> e : arg.getMerged().entrySet()) {
-                stockRpcService.returnStock(e.getKey(), e.getValue());
-            }
+            stockRpcService.returnRedisStock(arg.getMerged());
         }
     }
 

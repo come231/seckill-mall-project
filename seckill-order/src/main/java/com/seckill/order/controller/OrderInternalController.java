@@ -1,6 +1,7 @@
 package com.seckill.order.controller;
 
 import com.seckill.common.core.Result;
+import com.seckill.common.util.IsoDateUtils;
 import com.seckill.order.service.OrderService;
 import com.seckill.order.vo.OrderSearchVO;
 import com.seckill.order.vo.OrderVO;
@@ -8,7 +9,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
 /**
@@ -103,28 +103,11 @@ public class OrderInternalController {
         LocalDate to;
         try {
             // 宽容解析:Feign 给可选参数会发空串,模型也可能递 "上周" 这类自然语言
-            from = parseDate(dateFrom, "dateFrom");
-            to = parseDate(dateTo, "dateTo");
+            from = IsoDateUtils.parseDate(dateFrom, "dateFrom");
+            to = IsoDateUtils.parseDate(dateTo, "dateTo");
         } catch (DateTimeParseException e) {
             return Result.error("日期格式应为 yyyy-MM-dd,收到:" + e.getParsedString());
         }
         return Result.success(orderService.searchUserOrders(userId, productKeyword, from, to, status, limit));
-    }
-
-    /** 空/空白 → null(表示不加该条件);解析失败抛 {@link DateTimeParseException} 由调用方转成 400 语义。 */
-    private static LocalDate parseDate(String raw, String field) {
-        if (raw == null || raw.trim().isEmpty()) {
-            return null;
-        }
-        String text = raw.trim();
-        if (text.length() > 10) {
-            // 容错:模型偶尔会带时间部分(2026-09-01T00:00:00),只取日期段
-            text = text.substring(0, 10);
-        }
-        try {
-            return LocalDate.parse(text, DateTimeFormatter.ISO_LOCAL_DATE);
-        } catch (DateTimeParseException e) {
-            throw new DateTimeParseException(field + " 日期格式应为 yyyy-MM-dd", text, 0, e);
-        }
     }
 }

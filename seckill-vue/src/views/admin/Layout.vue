@@ -43,17 +43,9 @@
             <el-icon><Bell /></el-icon>
             <span>通知管理</span>
           </el-menu-item>
-          <el-menu-item index="/admin/gateway-log">
+          <el-menu-item index="/admin/operation-log">
             <el-icon><Tickets /></el-icon>
-            <span>网关日志</span>
-          </el-menu-item>
-          <el-menu-item index="/admin/knowledge">
-            <el-icon><ChatDotRound /></el-icon>
-            <span>AI 客服·知识库</span>
-          </el-menu-item>
-          <el-menu-item index="/admin/robot-settings">
-            <el-icon><Setting /></el-icon>
-            <span>AI 客服·参数配置</span>
+            <span>操作日志</span>
           </el-menu-item>
         </el-menu>
       </el-aside>
@@ -107,8 +99,6 @@ import {
   Box,
   Bell,
   Tickets,
-  ChatDotRound,
-  Setting,
   ShoppingBag,
   ArrowDown,
   Shop,
@@ -128,8 +118,7 @@ const currentTitle = computed(() => {
     '/admin/order': '订单管理',
     '/admin/stock': '库存管理',
     '/admin/notice': '通知管理',
-    '/admin/gateway-log': '网关日志',
-    '/admin/knowledge': 'AI 客服·知识库',
+    '/admin/operation-log': '操作日志',
   }
   return titles[route.path] || '后台管理'
 })

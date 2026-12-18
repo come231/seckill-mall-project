@@ -17,24 +17,37 @@ CREATE DATABASE /*!32312 IF NOT EXISTS*/`seckill_cloud` /*!40100 DEFAULT CHARACT
 
 USE `seckill_cloud`;
 
-/*Table structure for table `gateway_log` */
+/*Table structure for table `sys_operation_log` */
 
-DROP TABLE IF EXISTS `gateway_log`;
+DROP TABLE IF EXISTS `sys_operation_log`;
 
-CREATE TABLE `gateway_log` (
-                               `id` bigint NOT NULL AUTO_INCREMENT COMMENT '日志ID',
-                               `user_id` bigint DEFAULT NULL COMMENT '用户ID',
-                               `request_path` varchar(255) DEFAULT NULL COMMENT '请求路径',
-                               `request_method` varchar(20) DEFAULT NULL COMMENT '请求方式',
-                               `ip` varchar(50) DEFAULT NULL COMMENT '请求IP',
-                               `cost_time` bigint DEFAULT NULL COMMENT '耗时(ms)',
-                               `create_time` datetime DEFAULT CURRENT_TIMESTAMP,
-                                `status` tinyint DEFAULT '0' COMMENT '状态：0-正常，1-禁用',
-                                `message` varchar(100) DEFAULT NULL COMMENT '错误信息',
-                                PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='网关请求日志表';
+CREATE TABLE `sys_operation_log` (
+  `id`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `user_id`     BIGINT       DEFAULT NULL  COMMENT '操作用户ID(匿名操作可为空)',
+  `username`    VARCHAR(64)  DEFAULT NULL  COMMENT '操作用户名(冗余,便于检索)',
+  `role`        VARCHAR(32)  NOT NULL      COMMENT '角色: admin / user / anonymous',
+  `module`      VARCHAR(64)  NOT NULL      COMMENT '操作模块: 商品/订单/库存/用户/通知/登录/注册',
+  `action`      VARCHAR(64)  NOT NULL      COMMENT '操作动作: 创建/更新/删除/查询/下单/支付/取消/登录/注册/导出',
+  `description` VARCHAR(512) DEFAULT NULL  COMMENT '操作描述(可空,由 AOP 自动填充)',
+  `target_id`   VARCHAR(128) DEFAULT NULL  COMMENT '操作目标ID(商品ID/订单号/用户ID等)',
+  `ip`          VARCHAR(64)  DEFAULT NULL  COMMENT '请求来源IP',
+  `request_uri` VARCHAR(256) DEFAULT NULL  COMMENT '请求路径',
+  `method`      VARCHAR(16)  DEFAULT NULL  COMMENT 'HTTP 方法',
+  `params`      TEXT         DEFAULT NULL  COMMENT '请求参数(关键字段,不存密码等敏感信息)',
+  `status`      TINYINT      DEFAULT 1     COMMENT '操作结果: 1=成功 0=失败',
+  `error_msg`   VARCHAR(512) DEFAULT NULL  COMMENT '失败原因',
+  `cost_ms`     BIGINT       DEFAULT NULL  COMMENT '耗时(毫秒)',
+  `create_time` DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_user_id`     (`user_id`),
+  KEY `idx_module`      (`module`),
+  KEY `idx_action`      (`action`),
+  KEY `idx_role`        (`role`),
+  KEY `idx_create_time` (`create_time`),
+  KEY `idx_status`      (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作日志表';
 
-/*Data for the table `gateway_log` */
+/*Data for the table `sys_operation_log` */
 
 /*Table structure for table `order` */
 

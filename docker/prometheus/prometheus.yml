@@ -1,0 +1,42 @@
+# ============================================================================
+# Prometheus 抓取配置（容器版）
+#
+# Prometheus 是纯客户端、每次抓取都重新解析 target 主机名，
+# 这里用**容器名**就够了（不需要像 Nacos/Dubbo/RocketMQ 那样固定 IP）。
+#
+# 挂载方式见 docker-compose.yml 的 prometheus 服务。
+# ============================================================================
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    stack: mall-seckill
+
+scrape_configs:
+  # ---- Spring Cloud 微服务：8 个服务统一暴露 /actuator/prometheus ----
+  # 注意 job 名要和 Grafana 看板里的变量对得上。
+
+  - job_name: seckill-gateway
+    metrics_path: /actuator/prometheus
+    static_configs: &mall_targets
+      - targets:
+          - mall-gateway:8025
+          - mall-user:8110
+          - mall-product:8030
+          - mall-order:8060
+          - mall-stock:8040
+          - mall-notice:8050
+          - mall-cart:8070
+        labels:
+          group: mall
+
+  # ---- 中间件自身的指标 ----
+  # Nacos 2.2.3 自带 /nacos/actuator/prometheus（开放源码版才有，默认关着，
+  # 需要改 nacos 的 application.properties 打开 management.endpoints.web.exposure.include）。
+  # 这里**默认不抓**，注释留个位置，免得看着 targets 里一堆 DOWN 找不到原因。
+  #
+  # - job_name: nacos
+  #   metrics_path: /nacos/actuator/prometheus
+  #   static_configs:
+  #     - targets: [mall-nacos:8848]

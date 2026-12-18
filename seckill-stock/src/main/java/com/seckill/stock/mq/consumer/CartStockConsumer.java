@@ -4,9 +4,8 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.seckill.common.constant.RocketMqConstant;
-import com.seckill.common.exception.ServiceException;
 import com.seckill.stock.buffer.ProductMessageHotKeyBuffer;
-import com.seckill.stock.service.StockService;
+import com.seckill.stock.reservation.StockReservation;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import javax.annotation.Resource;
@@ -19,7 +18,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 购物车订单：一条消息携带商品列表，在库存服务内同一事务扣 DB；任一行失败则整单回滚并关单、归还 Redis 预扣（见
- * {@link StockService#processCartStockDeductBatch}）。
+ * {@link StockReservation#reserve}）。
  */
 @Slf4j
 @Component
@@ -30,12 +29,12 @@ import org.springframework.stereotype.Component;
 public class CartStockConsumer implements RocketMQListener<MessageExt> {
 
     @Resource
-    private StockService stockService;
+    private StockReservation stockReservation;
     @Resource
     private RocketMQTemplate rocketMQTemplate;
     /**
      * 商品消息热点缓冲器。纯观测用途：只统计消息量、识别热点商品，
-     * 不参与扣减决策，也不改变下面 processCartStockDeductBatch 的整单事务语义。
+     * 不参与扣减决策，也不改变 StockReservation 整单事务的语义。
      */
     @Resource
     private ProductMessageHotKeyBuffer hotKeyBuffer;
@@ -73,17 +72,18 @@ public class CartStockConsumer implements RocketMQListener<MessageExt> {
                 // 传原始值，不用 toLong(...)：脏字段由观测层自己吞掉，不在处理路径上抛异常
                 hotKeyBuffer.recordMessage(line.get("productId"));
             }
-            try {
-                stockService.processCartStockDeductBatch(orderNo, userId, items);
+            List<StockReservation.Item> reserveItems = new ArrayList<>();
+            for (Map<String, Object> line : items) {
+                reserveItems.add(new StockReservation.Item(toLong(line.get("productId")), toInt(line.get("num"))));
+            }
+            // 整单一个事务：任一行库存不足 → 整单回滚、关单、回补 Redis（INSUFFICIENT，业务终态，不重试）。
+            // 订单服务/DB/Redis 异常和订单锁被占用直接抛出，交给 RocketMQ 重投。
+            StockReservation.Outcome outcome = stockReservation.reserve(orderNo, userId, reserveItems);
+            if (outcome == StockReservation.Outcome.DONE) {
                 // 订单创建成功通知
-                sendOrderSuccessNotice(orderNo, (Long) map.get("orderId"), userId,0L, sum);
-            } catch (ServiceException e) {
-                String msg = e.getMsg() != null ? e.getMsg() : "";
-                if (msg.startsWith("RETRY_")) {
-                    log.warn("购物车扣库存需重试 orderNo={} reason={}", orderNo, msg);
-                    throw new RuntimeException(e);
-                }
-                throw e;
+                sendOrderSuccessNotice(orderNo, (Long) map.get("orderId"), userId, 0L, sum);
+            } else {
+                log.warn("购物车订单未发成功通知 orderNo={} outcome={}", orderNo, outcome);
             }
         } catch (RuntimeException e) {
             throw e;

@@ -37,7 +37,10 @@ public class StockInternalController {
      */
     @GetMapping("/{productId}")
     public Result getStockByProduct(@PathVariable Long productId) {
-        Stock stock = stockService.lambdaQuery().eq(Stock::getProductId, productId).one();
+        // 查询走 StockService.getStockByProductId,与 Dubbo 侧的 StockRpcServiceImpl 共用同一实现。
+        // 原先这里自带的 lambdaQuery() 是第二份查询逻辑,两处一旦分叉会出现
+        // 「HTTP 能查到、RPC 查不到」这类极难定位的差异。
+        Stock stock = stockService.getStockByProductId(productId);
         if (stock == null) {
             return Result.success(null);
         }

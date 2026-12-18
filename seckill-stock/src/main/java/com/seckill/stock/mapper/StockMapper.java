@@ -9,22 +9,16 @@ import org.apache.ibatis.annotations.Update;
 @Mapper
 public interface StockMapper extends BaseMapper<Stock> {
 
-    // 乐观锁扣减库存
-    @Update("update stock set stock_num = stock_num - #{count}, version = version + 1 "
-        + "where product_id = #{productId} and stock_num >= #{count} and version = #{version}")
-    int deductStock(
-        @Param("productId") Long productId,
-        @Param("count") Integer count,
-        @Param("version") Integer version);
-
-    // rocketMq消息队列扣减库存
-    @Update("update stock set stock_num = stock_num - #{count} "
-        + "where product_id = #{productId} and stock_num >= #{count} ")
-    int deductStockNoVersion(@Param("productId") Long productId, @Param("count") Integer count);
-
     @Update("UPDATE stock \n"
         + "    SET stock_num = stock_num - #{count},\n"
         + "        seckill_stock = seckill_stock - #{count}\n"
-        + "    WHERE product_id = #{productId} ")
+        + "    WHERE product_id = #{productId} AND stock_num >= #{count} ")
     int deductStockAtom(@Param("productId") Long productId, @Param("count") Integer count);
+
+    /** 把 {@link #deductStockAtom} 扣掉的库存加回去（订单取消释放时用）。 */
+    @Update("UPDATE stock \n"
+        + "    SET stock_num = stock_num + #{count},\n"
+        + "        seckill_stock = seckill_stock + #{count}\n"
+        + "    WHERE product_id = #{productId} ")
+    int restoreAtom(@Param("productId") Long productId, @Param("count") Integer count);
 }

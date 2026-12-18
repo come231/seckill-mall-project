@@ -1,5 +1,6 @@
 package com.seckill.user.controller.admin;
 
+import com.seckill.common.annotation.OpLog;
 import com.seckill.common.core.Result;
 import com.seckill.common.util.JwtUtil;
 import com.seckill.user.service.SysAdminService;
@@ -36,6 +37,7 @@ public class AdminAuthController {
      *            密码
      * @return 登录结果（包含token）
      */
+    @OpLog(module = "登录", action = "登录", desc = "管理员登录", logParams = false)
     @PostMapping("/login")
     public Result login(@RequestParam String adminName, @RequestParam String password) {
         return sysAdminService.login(adminName, password);
@@ -91,6 +93,7 @@ public class AdminAuthController {
      *            HTTP请求
      * @return 操作结果
      */
+    @OpLog(module = "登录", action = "退出", desc = "管理员退出")
     @PostMapping("/logout")
     public Result logout(HttpServletRequest request) {
         String token = request.getHeader("Authorization");

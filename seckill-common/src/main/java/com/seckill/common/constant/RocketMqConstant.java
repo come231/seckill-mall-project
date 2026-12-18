@@ -17,11 +17,6 @@ public final class RocketMqConstant {
     // ---------- Topics ----------
 
     /**
-     * 商品订单创建 Topic
-     */
-    public static final String ORDER_CREATE_TOPIC = "order-create-topic";
-
-    /**
      * 秒杀库存扣减 Topic（与 {@link #STOCK_CONSUMER_GROUP} 配套，仅秒杀半消息）
      */
     public static final String STOCK_DEDUCT_TOPIC = "stock-deduct-topic";

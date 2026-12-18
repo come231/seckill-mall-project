@@ -253,7 +253,14 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         String key = RedisConstant.PRODUCT_KEY + id;
         Object cached = redisUtil.get(key);
         if (cached != null) {
-            return Result.success(cached);
+            ProductDTO cachedDTO = BeanConvertUtils.convert(cached, ProductDTO.class);
+            // 旧版本预热的是没有 status 的 ProductVo：无法判断上下架，视为缓存失效，回源重建
+            if (cachedDTO != null && cachedDTO.getStatus() != null) {
+                if (cachedDTO.getStatus() == 0) {
+                    throw new ServiceException("商品已下架");
+                }
+                return Result.success(cachedDTO);
+            }
         }
         Product product = getById(id);
         if (product == null) {
@@ -372,7 +379,13 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
             for(int i=0;i< GlobalConstant.MAX_COUNT;i++){
                 if(redisUtil.hasKey(pressKey)){
                     productDTO = BeanConvertUtils.convert(redisUtil.get(pressKey), ProductDTO.class);
-                    return Result.success(productDTO);
+                    // 旧版本预热的是没有 status 的 ProductVo：回源重建，避免下游把 null 当成「已下架」
+                    if (productDTO != null && productDTO.getStatus() != null) {
+                        if (productDTO.getStatus() == 0) {
+                            return Result.error("商品已下架");
+                        }
+                        return Result.success(productDTO);
+                    }
                 }
                 if(!redissonUtil.tryLock(lockKey, 0, TimeUnit.SECONDS)){
                     log.info("抢锁失败，重试次数={}", i+1);

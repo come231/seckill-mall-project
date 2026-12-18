@@ -87,7 +87,10 @@ public class OrderDelayConsumer implements RocketMQListener<MessageExt> {
         if (cancelResult.getCode() == 200) {
             log.info("超时订单自动取消成功: orderNo={}", orderNo);
         } else {
-            log.error("超时订单自动取消失败: orderNo={}, msg={}", orderNo, cancelResult.getMsg());
+            // 订单确实存在且仍待支付，却没取消成功（释放库存失败 / 库存侧订单锁被占用等）：
+            // 必须抛出让 RocketMQ 重投，只打日志的话消息就算消费完了，订单永远待支付、Redis 预扣也永不回补
+            log.error("超时订单自动取消失败，等待重投: orderNo={}, msg={}", orderNo, cancelResult.getMsg());
+            throw new IllegalStateException("超时取消失败: " + cancelResult.getMsg());
         }
     }
 

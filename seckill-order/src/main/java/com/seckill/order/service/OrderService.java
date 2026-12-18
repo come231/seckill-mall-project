@@ -21,21 +21,6 @@ import java.util.Map;
 public interface OrderService extends IService<Order> {
 
     /**
-     * description TODO: 创建普通商品订单
-     *
-     * @param userId
-     *            用户ID
-     * @param productId
-     *            商品ID
-     * @param count
-     *            购买数量
-     * @return 创建的订单
-     * @throws Exception
-     *             创建异常
-     */
-    OrderVO createOrder(Long userId, Long productId, Integer count);
-
-    /**
      * description TODO: 创建秒杀订单
      *
      * @param userId
@@ -69,17 +54,6 @@ public interface OrderService extends IService<Order> {
      * @return 操作结果
      */
     Result cancelOrder(Long orderId, Long userId);
-
-    /**
-     * description TODO: 取消订单（仅归还Redis库存）
-     *
-     * @param orderId
-     *            订单ID
-     * @param userId
-     *            用户ID
-     * @return 操作结果
-     */
-    Result cancelRedisOrder(Long orderId, Long userId);
 
     /**
      * description TODO: 系统自动取消超时订单（无需权限校验）
@@ -171,15 +145,6 @@ public interface OrderService extends IService<Order> {
     Result confirmReceive(Long orderId, Long userId);
 
     /**
-     * description TODO: 删除订单
-     *
-     * @param orderId
-     *            订单ID
-     * @return 操作结果
-     */
-    Result deleteOrder(Long orderId);
-
-    /**
      * description TODO: 获取订单统计信息
      *
      * @param userId
@@ -187,15 +152,6 @@ public interface OrderService extends IService<Order> {
      * @return 包含统计信息的Result
      */
     Result getOrderStats(Long userId);
-
-    /**
-     * description TODO: 根据订单号确认订单（内部使用）
-     *
-     * @param orderId
-     *            订单ID
-     * @return 操作结果
-     */
-    Result confirmOrder(Long orderId);
 
     /**
      * 异步落库：根据事务参数与已生成的订单主表 ID 插入 order_item（由 MQ 消费者或同步降级调用，幂等）

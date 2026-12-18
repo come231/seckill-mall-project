@@ -31,6 +31,9 @@ public class RedisConstant {
      */
     public static final String LOCK_STOCK_DEDUCT_MSG = LOCK_KEY + "stock:deduct:msg:";
 
+    /** 批量库存消费者共享队列锁：保护“读尾部批次 → 扣库存 → 弹出确认”的完整过程。 */
+    public static final String LOCK_STOCK_BATCH_QUEUE = LOCK_KEY + "stock:batch:queue";
+
     /** 单商品库存预热互斥，与库存服务 warmStock 中 lock key 一致 */
     public static final String LOCK_STOCK_WARM = LOCK_KEY + "stock:warm:";
 
@@ -40,24 +43,9 @@ public class RedisConstant {
     public static final String SECKILL_STOCK = "seckill:stock:";
 
     /**
-     * 库存预热 key 前缀
-     */
-    public static final String WARM_STOCK = "warm:stock:";
-
-    /**
      * DB 无库存记录时的空值标记，短 TTL，防止缓存穿透
      */
     public static final String SECKILL_STOCK_NULL = "seckill:stock:null:";
-
-    /**
-     * RocketMQ 本地事务执行中标记（防回查误判）
-     */
-    public static final String ORDER_TX_PREFIX = "seckill:order:tx:";
-
-    /**
-     * 订单事务标记 TTL（秒）
-     */
-    public static final long ORDER_TX_PREPARE_TTL_SEC = 30L;
 
     /**
      * 默认过期时间（分钟）
@@ -80,8 +68,15 @@ public class RedisConstant {
     public static final String ORDER_STOCK_LINE_PROCESSED = "seckill:order:stock:line:";
 
     /**
-     * 购物车整单 DB 扣减成功标记：后接 orderNo（列表一条消息幂等）
+     * 订单库存标记 TTL（天）。要覆盖"下单后很久才取消"：取消时靠标记判断 DB 库存扣没扣过。
      */
+    public static final long ORDER_STOCK_MARK_TTL_DAYS = 7L;
+
+    /**
+     * @deprecated 购物车整单旧幂等标记，已并入 {@link #ORDER_STOCK_SYNC_PROCESSED}；
+     *             仅 RedisReservationLedger 在过渡期（上线后 24 小时）兼容读取，之后可删。
+     */
+    @Deprecated
     public static final String ORDER_STOCK_CART_BATCH_DONE = "seckill:order:stock:cart:batch:done:";
 
     /**
@@ -96,7 +91,5 @@ public class RedisConstant {
 
     //扣减消息队列
     public static final String STOCK_QUEUE = "stock_queue:stocks";
-    //扣减消息死信队列
-    public static final String DELAY_QUEUE = "delay_queue:stocks";
 
 }

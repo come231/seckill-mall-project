@@ -1,5 +1,6 @@
 package com.seckill.stock.controller;
 
+import com.seckill.common.annotation.OpLog;
 import com.seckill.common.core.Result;
 import com.seckill.stock.entity.Stock;
 import com.seckill.stock.service.StockService;
@@ -28,25 +29,6 @@ public class StockController {
     private StockService stockService;
 
     /**
-     * description TODO: 扣减库存（Redis Lua脚本原子操作）
-     *
-     * @param productId
-     *            商品ID
-     * @param num
-     *            购买数量
-     * @return 扣减结果
-     */
-    @PostMapping("/deduct")
-    public Result deductStock(@RequestParam("orderNo") String orderNo,
-                              @RequestParam("product_id") Long productId, @RequestParam("buy_num") Integer num) {
-        boolean success = stockService.deductStockWithLock(orderNo,productId, num);
-        if (success) {
-            return Result.success("库存扣减成功");
-        }
-        return Result.error("库存不足");
-    }
-
-    /**
      * description TODO: Redis预扣减（用于秒杀场景，先扣Redis再异步扣数据库）
      *
      * @param productId
@@ -72,6 +54,7 @@ public class StockController {
      *            商品ID
      * @return 预热结果
      */
+    @OpLog(module = "库存", action = "预热", desc = "单商品库存预热")
     @PostMapping("/warm")
     public Result warmStock(@RequestParam("product_id") Long productId) {
         return stockService.warmStock(productId);
@@ -82,25 +65,10 @@ public class StockController {
      *
      * @return 预热结果
      */
+    @OpLog(module = "库存", action = "预热", desc = "全量库存预热")
     @PostMapping("/warm/all")
     public Result warmAllStock() {
         return stockService.warmAllStock();
-    }
-
-    /**
-     * description TODO: 归还库存
-     *
-     * @param productId
-     *            商品ID
-     * @param num
-     *            归还数量
-     * @return 归还结果
-     */
-    @PostMapping("/return")
-    public Result returnStock(@RequestParam("product_id") Long productId, @RequestParam("buy_num") Integer num) {
-        stockService.returnStock(productId, num);
-        stockService.returnStockToRedis(productId, num);
-        return Result.success("库存归还成功");
     }
 
     /**
@@ -147,6 +115,7 @@ public class StockController {
      *            增加数量
      * @return 操作结果
      */
+    @OpLog(module = "库存", action = "进货", desc = "增加库存")
     @PostMapping("/add")
     public Result addStock(@RequestParam("product_id") Long productId, @RequestParam("num") Integer num) {
         return stockService.addStock(productId, num);
@@ -161,6 +130,7 @@ public class StockController {
      *            增加数量
      * @return 操作结果
      */
+    @OpLog(module = "库存", action = "进货", desc = "增加秒杀库存")
     @PostMapping("/add/seckill")
     public Result addSeckillStock(@RequestParam("product_id") Long productId, @RequestParam("num") Integer num) {
         return stockService.addSeckillStock(productId, num);

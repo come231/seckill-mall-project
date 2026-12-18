@@ -1,11 +1,11 @@
 package com.seckill.stock.mq.consumer;
 
 import com.alibaba.fastjson.JSON;
-import com.seckill.common.constant.RedisConstant;
 import com.seckill.common.constant.RocketMqConstant;
 import com.seckill.rpc.api.order.OrderRpcService;
-import com.seckill.stock.service.StockService;
+import com.seckill.stock.reservation.StockReservation;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Resource;
@@ -14,7 +14,6 @@ import org.apache.rocketmq.client.producer.DefaultMQProducer;
 import org.apache.rocketmq.common.message.MessageExt;
 import org.apache.rocketmq.spring.annotation.RocketMQMessageListener;
 import org.apache.rocketmq.spring.core.RocketMQListener;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.apache.dubbo.config.annotation.DubboReference;
 import org.springframework.stereotype.Component;
 
@@ -27,13 +26,10 @@ import org.springframework.stereotype.Component;
 public class StockDlqConsumer implements RocketMQListener<MessageExt> {
 
     @Resource
-    private StockService stockService;
+    private StockReservation stockReservation;
 
     @DubboReference
     private OrderRpcService orderRpcService;
-    @Resource
-    private StringRedisTemplate stringRedisTemplate;
-
     @Override
     public void onMessage(MessageExt message) {
         String orderNo = null;
@@ -66,8 +62,10 @@ public class StockDlqConsumer implements RocketMQListener<MessageExt> {
                 log.error("死信：取消订单失败 orderNo={}", orderNo, e);
             }
 
-            // 2. 强制归还 Redis 库存（保证 Redis 正确）
+            // 2. 释放库存：消息进死信说明 reserve 一直没成功，账本里没有"已扣减"标记，
+            //    所以这里只会回补 Redis 预扣并打上"已释放"，迟到的 reserve 也会因此被跳过
             try {
+                Map<Long, Integer> lines = new LinkedHashMap<>();
                 if (itemsObj instanceof List && !((List<?>) itemsObj).isEmpty()) {
                     for (Object o : (List<?>) itemsObj) {
                         if (!(o instanceof Map)) {
@@ -77,18 +75,16 @@ public class StockDlqConsumer implements RocketMQListener<MessageExt> {
                         Long pid = toLong(m.get("productId"));
                         Integer n = toInt(m.get("num"));
                         if (pid != null && n != null && n > 0) {
-                            stockService.returnStockToRedis(pid, n);
-                            log.warn("死信：已归还 Redis 库存 productId={} num={} orderNo={}", pid, n, orderNo);
+                            lines.merge(pid, n, Integer::sum);
                         }
                     }
-                    stringRedisTemplate.delete(RedisConstant.ORDER_STOCK_SYNC_PROCESSED + orderNo + ":batch");
-                } else {
-                    stockService.returnStockToRedis(productId, num);
-                    log.warn("死信订单已归还 Redis 库存 productId={} orderNo={}", productId, orderNo);
-                    stringRedisTemplate.delete(RedisConstant.ORDER_STOCK_SYNC_PROCESSED + orderNo);
+                } else if (productId != null && num != null && num > 0) {
+                    lines.put(productId, num);
                 }
+                StockReservation.ReleaseOutcome outcome = stockReservation.release(orderNo, lines);
+                log.warn("死信：库存已释放 orderNo={} outcome={} lines={}", orderNo, outcome, lines);
             } catch (Exception e) {
-                log.error("死信：归还 Redis 库存失败 orderNo={}", orderNo, e);
+                log.error("死信：释放库存失败，需人工介入 orderNo={}", orderNo, e);
             }
 
             log.warn("死信消息处理结束 orderNo={}", orderNo);

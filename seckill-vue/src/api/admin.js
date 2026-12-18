@@ -16,11 +16,11 @@ export function adminUpdatePassword(data) {
   return request.put('/admin/password', null, { params: data })
 }
 
-/** 网关日志分页（条件查询） */
-export function getGatewayLogPage(params) {
-  return request.get('/admin/gateway-log/page', { params })
+/** 操作日志分页（条件查询） */
+export function getOperationLogPage(params) {
+  return request.get('/admin/operation-log/page', { params })
 }
 
-export function deleteGatewayLog(id) {
-  return request.delete(`/admin/gateway-log/${id}`)
+export function deleteOperationLog(id) {
+  return request.delete(`/admin/operation-log/${id}`)
 }
