@@ -72,6 +72,15 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         return Result.success(productPage);
     }
 
+    @Override
+    public Result adminList(Integer page, Integer size) {
+        Page<Product> pageParam = new Page<>(page, size);
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
+        wrapper.orderByDesc(Product::getCreateTime);
+        Page<Product> productPage = page(pageParam, wrapper);
+        return Result.success(productPage);
+    }
+
     /** 按名称模糊搜索在售商品(客服只读;最多 5 条)。 */
     @Override
     public Result searchOnShelf(String keyword) {
@@ -361,6 +370,32 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         redisUtil.delete(key);
         syncProductIntoHotZset(getById(id));
         return Result.success("下架成功");
+    }
+
+    @Override
+    public Result online(Long id) {
+        Product product = getById(id);
+        if (product == null) {
+            throw new ServiceException("商品不存在");
+        }
+        product.setStatus(1);
+        updateById(product);
+        String key = RedisConstant.PRODUCT_KEY + id;
+        redisUtil.delete(key);
+        syncProductIntoHotZset(getById(id));
+        return Result.success("上架成功");
+    }
+
+    @Override
+    public Result deleteProduct(Long id) {
+        Product product = getById(id);
+        if (product == null) {
+            throw new ServiceException("商品不存在");
+        }
+        removeById(id);
+        redisUtil.delete(RedisConstant.PRODUCT_KEY + id);
+        redisUtil.zrem(RedisConstant.PRODUCT_HOT_SALES_ZSET, id.toString());
+        return Result.success("删除成功");
     }
 
     /**

@@ -37,7 +37,7 @@ public class AdminProductController {
     public Result list(
                     @RequestParam(defaultValue = "1") Integer page,
                     @RequestParam(defaultValue = "10") Integer size) {
-        return productService.list(page, size);
+        return productService.adminList(page, size);
     }
 
     /**
@@ -77,14 +77,38 @@ public class AdminProductController {
     }
 
     /**
-     * description TODO: 下架商品
+     * 下架商品（保留数据，仅将状态置为下架）
+     *
+     * @param id
+     *            商品ID
+     * @return 操作结果
+     */
+    @PutMapping("/{id}/offline")
+    public Result offline(@PathVariable Long id) {
+        return productService.offline(id);
+    }
+
+    /**
+     * 重新上架商品
+     *
+     * @param id
+     *            商品ID
+     * @return 操作结果
+     */
+    @PutMapping("/{id}/online")
+    public Result online(@PathVariable Long id) {
+        return productService.online(id);
+    }
+
+    /**
+     * 物理删除商品
      *
      * @param id
      *            商品ID
      * @return 操作结果
      */
     @DeleteMapping("/{id}")
-    public Result offline(@PathVariable Long id) {
-        return productService.offline(id);
+    public Result delete(@PathVariable Long id) {
+        return productService.deleteProduct(id);
     }
 }

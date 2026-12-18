@@ -18,7 +18,7 @@ import java.util.List;
 public interface ProductService extends IService<Product> {
 
     /**
-     * description TODO: 分页查询商品列表
+     * description TODO: 分页查询商品列表（C 端仅查上架商品）
      *
      * @param page
      *            页码
@@ -27,6 +27,17 @@ public interface ProductService extends IService<Product> {
      * @return 商品分页列表
      */
     Result list(Integer page, Integer size);
+
+    /**
+     * 管理员后台分页查询全部商品列表（包含上架与下架商品）
+     *
+     * @param page
+     *            页码
+     * @param size
+     *            每页大小
+     * @return 商品分页列表
+     */
+    Result adminList(Integer page, Integer size);
 
     /**
      * description TODO: 按分类查询商品
@@ -125,6 +136,24 @@ public interface ProductService extends IService<Product> {
      * @return 操作结果
      */
     Result offline(Long id);
+
+    /**
+     * 上架商品
+     *
+     * @param id
+     *            商品ID
+     * @return 操作结果
+     */
+    Result online(Long id);
+
+    /**
+     * 物理删除商品（同时清理商品详情缓存与热销榜缓存）
+     *
+     * @param id
+     *            商品ID
+     * @return 操作结果
+     */
+    Result deleteProduct(Long id);
 
     /**
      * description TODO: Feign调用：根据ID查询商品

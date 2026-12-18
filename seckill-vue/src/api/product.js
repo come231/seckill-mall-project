@@ -28,6 +28,14 @@ export function updateProduct(data) {
   return request.put('/admin/product/update', data)
 }
 
+export function offlineProduct(id) {
+  return request.put(`/admin/product/${id}/offline`)
+}
+
+export function onlineProduct(id) {
+  return request.put(`/admin/product/${id}/online`)
+}
+
 export function deleteProduct(id) {
   return request.delete(`/admin/product/${id}`)
 }

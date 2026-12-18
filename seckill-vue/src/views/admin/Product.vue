@@ -31,10 +31,22 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200">
+        <el-table-column label="操作" width="220">
           <template #default="{ row }">
             <el-button type="primary" size="small" text @click="handleEdit(row)">编辑</el-button>
-            <el-button type="danger" size="small" text @click="handleDelete(row)">下架</el-button>
+            <el-button
+              v-if="row.status === 1"
+              type="warning"
+              size="small"
+              text
+              @click="handleOffline(row)"
+            >
+              下架
+            </el-button>
+            <el-button v-else type="success" size="small" text @click="handleOnline(row)">
+              上架
+            </el-button>
+            <el-button type="danger" size="small" text @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -73,7 +85,14 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { getAdminProductList, addProduct, updateProduct, deleteProduct } from '@/api/product'
+import {
+  getAdminProductList,
+  addProduct,
+  updateProduct,
+  offlineProduct,
+  onlineProduct,
+  deleteProduct,
+} from '@/api/product'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const products = ref([])
@@ -124,14 +143,44 @@ const handleEdit = (row) => {
   dialogVisible.value = true
 }
 
-const handleDelete = async (row) => {
+const handleOffline = async (row) => {
   try {
-    await ElMessageBox.confirm('确认下架该商品？', '提示', { type: 'warning' })
-    await deleteProduct(row.id)
+    await ElMessageBox.confirm(`确认下架商品「${row.productName}」？下架后可随时重新上架。`, '提示', {
+      type: 'warning',
+    })
+    await offlineProduct(row.id)
     ElMessage.success('下架成功')
     fetchProducts()
   } catch (e) {
     if (e !== 'cancel') console.error('下架失败', e)
+  }
+}
+
+const handleOnline = async (row) => {
+  try {
+    await ElMessageBox.confirm(`确认重新上架商品「${row.productName}」？`, '提示', {
+      type: 'info',
+    })
+    await onlineProduct(row.id)
+    ElMessage.success('上架成功')
+    fetchProducts()
+  } catch (e) {
+    if (e !== 'cancel') console.error('上架失败', e)
+  }
+}
+
+const handleDelete = async (row) => {
+  try {
+    await ElMessageBox.confirm(`确认永久删除商品「${row.productName}」？此操作不可恢复！`, '删除确认', {
+      type: 'error',
+      confirmButtonText: '确认删除',
+      cancelButtonText: '取消',
+    })
+    await deleteProduct(row.id)
+    ElMessage.success('删除成功')
+    fetchProducts()
+  } catch (e) {
+    if (e !== 'cancel') console.error('删除失败', e)
   }
 }
 
