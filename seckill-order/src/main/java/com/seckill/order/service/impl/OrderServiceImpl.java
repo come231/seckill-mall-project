@@ -163,6 +163,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         stockMsgMap.put("action", "sync_stock");
         stockMsgMap.put("bizType", "SECKILL");
         Message<Map<String, Object>> message = MessageBuilder.withPayload(stockMsgMap)
+                        .setHeader("orderNo", orderNo)
                         .build();
         boolean transactionResultReceived = false;
         try {
