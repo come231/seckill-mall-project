@@ -1,0 +1,7 @@
+# 压测专用覆盖文件：关闭订单服务单用户令牌桶限流（将 qps-limit 调至 100000）
+# 启用：docker compose -f docker-compose.yml -f test/docker-compose.loadtest.yml up -d --no-deps order
+# 恢复：docker compose up -d --no-deps order
+services:
+  order:
+    environment:
+      SECKILL_USER_QPS_RATE_LIMIT_QPS_LIMIT: "100000"
