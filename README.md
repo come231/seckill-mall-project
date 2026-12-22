@@ -387,13 +387,47 @@
 
 ---
 
-## 九、总结
+## 九、快速启动指南
+
+### 9.1 环境准备
+- **基础中间件**：MySQL 8.0（建库 `seckill_cloud`）、Nacos（注册/配置中心）、RocketMQ（NameServer + Broker）、Docker Desktop（用于一键运行微服务与 Redis / Chroma）。
+- **密钥配置（严禁提交到 Git）**：
+  - 复制根目录 `.env.example` 为 `.env`，按本机环境填写数据库与中间件地址；
+  - 如需启用 AI 智能客服，在 `ai-customer-service/local-keys.properties`（Spring AI 版）或 `ai-customer-service-py/local-keys.properties`（Python LangChain 版）中配置 `deepseek.api-key=<你的密钥>`（两文件均已加入 `.gitignore`）。
+
+### 9.2 Docker Compose 一键启动核心微服务
+```bash
+# 仅启动核心秒杀链路（低内存模式：Redis + 网关 + 用户/商品/订单/库存 + Nginx 前端）
+docker compose up -d redis gateway user product order stock nginx
+
+# 按需补充购物车、通知或限流监控面板
+docker compose up -d cart notice sentinel-dashboard
+```
+启动后默认访问入口：
+- 商城前端（Nginx 反代）：`http://localhost:8088`
+- API 网关直连：`http://127.0.0.1:8025`（用户 `8110` / 商品 `8030` / 库存 `8040` / 订单 `8060` / Redis `6380`）
+
+### 9.3 启动 AI 智能客服（支持一键切换后端）
+```bash
+# 1. 启动向量库 Chroma（端口 8002）
+docker compose -f ai-customer-service/docker-compose.chroma.yml up -d
+
+# 2. 启动 Spring AI 版客服（Java 21，端口 8900）
+cd ai-customer-service && mvn spring-boot:run
+# 或启动 Python LangChain 版客服（端口 8901）
+# cd ai-customer-service-py && uvicorn app.main:app --port 8901
+```
+- 前端开发环境可在 `seckill-vue/.env.development` 中通过 `VITE_ROBOT_BACKEND=spring-ai | langchain` 一键切换客服后端。
+
+---
+
+## 十、总结
 
 本项目采用了成熟的微服务架构方案，具有以下特点：
 
 1. **高可用**：多服务独立部署，单点故障不影响整体
-2. **高并发**：Redis 缓存 + 限流熔断 + 异步消息
-3. **可扩展**：Nacos 注册发现，便于服务扩展
-4. **可演进**：以独立应用外挂 AI 智能客服，具备知识问答 / 业务查询 / 会话记忆 / 转人工完整闭环，与主链路解耦、不影响秒杀一致性，可独立升级迭代
-4. **前后端分离**：Vue 3 + Spring Cloud，职责清晰
-5. **安全性**：JWT 无状态认证，网关统一鉴权
+2. **高并发**：Redis Lua 原子预扣 + 令牌桶限流 + RocketMQ 事务消息异步削峰，压测验证零超卖
+3. **可扩展**：Nacos 注册发现，便于服务水平扩展
+4. **可演进**：以独立应用外挂 AI 智能客服（支持 Spring AI / LangChain 双后端切换），具备知识问答 / 业务查询 / 会话记忆 / 转人工完整闭环，与主链路解耦
+5. **前后端分离**：Vue 3 + Spring Cloud，职责清晰
+6. **安全性**：JWT 无状态认证、网关统一鉴权，密钥文件本地隔离不入库
